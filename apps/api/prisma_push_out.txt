@@ -1,0 +1,4 @@
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": MySQL database "ai_affiliate_suite" at "127.0.0.1:3306"
+EXIT:0 

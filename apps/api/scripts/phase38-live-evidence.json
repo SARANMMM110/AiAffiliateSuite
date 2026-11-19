@@ -1,0 +1,92 @@
+{
+  "startedAt": "2026-11-10T12:09:25.193Z",
+  "envSelection": {
+    "AI_DEFAULT_TEXT_PROVIDER": "openai",
+    "AI_DEFAULT_SPEECH_PROVIDER": "test",
+    "AI_DEFAULT_IMAGE_PROVIDER": "test",
+    "AI_DEFAULT_VOICE_TRAINING_PROVIDER": "test",
+    "VIDEO_RENDERER": "ffmpeg",
+    "OPENAI_MODEL": "gpt-4o-mini",
+    "CREDIT_COST_WRITE_EMAIL": 1,
+    "OPENAI_API_KEY_present": true,
+    "FFMPEG_PATH_present": true
+  },
+  "registry": {
+    "text": "openai",
+    "speech": "test",
+    "image": "test",
+    "voiceTraining": "test",
+    "video": "stub",
+    "textConfigured": true
+  },
+  "account": {
+    "emailMasked": "phase3***@example.com",
+    "userIdPrefix": "c8e2147b",
+    "startingBalance": 100,
+    "ledgerBeforeCount": 1,
+    "ledgerBefore": [
+      {
+        "idPrefix": "b60f2932",
+        "type": "INITIAL_ALLOCATION",
+        "amount": 100,
+        "description": "Initial credit allocation",
+        "referenceIdPrefix": null
+      }
+    ]
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/writes/generate",
+    "status": 201,
+    "elapsedMs": 4525,
+    "liveTextCalls": 1
+  },
+  "security": {
+    "apiKeyInResponse": false,
+    "authorizationHeaderInResponse": false
+  },
+  "response": {
+    "ok": true,
+    "writingIdPrefix": "09404d52",
+    "kind": "EMAIL",
+    "title": "Email: Write a short, professional welcome email for a fictional software product calle",
+    "providerKey": "openai",
+    "creditCost": 1,
+    "creditTransactionIdPrefix": "965b30a1",
+    "contentLength": 1199,
+    "contentPreview": "Subject: Welcome to NovaDesk – Your New Work Organization Tool!\n\nDear [User's Name],\n\nWelcome to NovaDesk!\n\nWe are excited to have you on board as a trial user of our innovative software designed to help teams like yours organize daily work more efficiently. NovaDesk streamlines task management, enhances collaboration, and provides a clear overview of project progress, allowing your team to focus ",
+    "containsNovaDesk": true,
+    "errorMessage": null
+  },
+  "providerUsage": {
+    "inputUnits": 118,
+    "outputUnits": 233,
+    "providerRequestId": "chatcmpl-EiexEdKb87LcvqX5rCiDlItSolp3x",
+    "textLength": 1199
+  },
+  "credits": {
+    "balanceAfter": 99,
+    "expectedBalance": 99,
+    "newTransactions": [
+      {
+        "idPrefix": "965b30a1",
+        "type": "AI_GENERATION",
+        "amount": -1,
+        "description": "AI writing (email)",
+        "referenceIdPrefix": "write:email:dacd67b6-6fb8-4b2b-b470-12ea"
+      }
+    ],
+    "debitCount": 1,
+    "refundCount": 0
+  },
+  "persistence": {
+    "saved": true,
+    "idPrefix": "09404d52",
+    "kind": "EMAIL",
+    "providerKey": "openai",
+    "creditCost": 1,
+    "contentLength": 1199
+  },
+  "finishedAt": "2026-11-10T12:09:30.543Z",
+  "verdict": "LIVE-VERIFIED"
+}

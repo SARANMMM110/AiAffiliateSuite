@@ -1,0 +1,30 @@
+{
+  "name": "ai-affiliate-suite",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI Affiliate Suite — Phase 1 foundation monorepo",
+  "packageManager": "pnpm@10.22.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @aas/api --filter @aas/web run dev",
+    "dev:api": "pnpm --filter @aas/api dev",
+    "dev:web": "pnpm --filter @aas/web dev",
+    "build": "pnpm --filter @aas/shared build && pnpm --filter @aas/api build && pnpm --filter @aas/web build",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm --filter @aas/shared test && pnpm --filter @aas/api test && pnpm --filter @aas/web test",
+    "test:api": "pnpm --filter @aas/api test",
+    "test:web": "pnpm --filter @aas/web test",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
+    "db:generate": "pnpm --filter @aas/api prisma:generate",
+    "db:migrate": "pnpm --filter @aas/api prisma:migrate",
+    "db:migrate:deploy": "pnpm --filter @aas/api prisma:migrate:deploy",
+    "db:studio": "pnpm --filter @aas/api prisma:studio",
+    "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0"
+  }
+}

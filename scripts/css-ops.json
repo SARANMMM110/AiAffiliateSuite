@@ -1,0 +1,199 @@
+[
+  {
+    "li": 44,
+    "kind": "Write",
+    "len": 3508
+  },
+  {
+    "li": 45,
+    "kind": "StrReplace",
+    "oldLen": 116,
+    "newLen": 88,
+    "found": true
+  },
+  {
+    "li": 45,
+    "kind": "StrReplace",
+    "oldLen": 86,
+    "newLen": 52,
+    "found": true
+  },
+  {
+    "li": 98,
+    "kind": "Write",
+    "len": 3397
+  },
+  {
+    "li": 113,
+    "kind": "Write",
+    "len": 3284
+  },
+  {
+    "li": 137,
+    "kind": "StrReplace",
+    "oldLen": 98,
+    "newLen": 1541,
+    "found": true
+  },
+  {
+    "li": 138,
+    "kind": "StrReplace",
+    "oldLen": 866,
+    "newLen": 806,
+    "found": true
+  },
+  {
+    "li": 139,
+    "kind": "StrReplace",
+    "oldLen": 76,
+    "newLen": 74,
+    "found": true
+  },
+  {
+    "li": 145,
+    "kind": "StrReplace",
+    "oldLen": 1381,
+    "newLen": 1405,
+    "found": true
+  },
+  {
+    "li": 156,
+    "kind": "StrReplace",
+    "oldLen": 1405,
+    "newLen": 1391,
+    "found": true
+  },
+  {
+    "li": 173,
+    "kind": "StrReplace",
+    "oldLen": 1150,
+    "newLen": 1496,
+    "found": true
+  },
+  {
+    "li": 173,
+    "kind": "StrReplace",
+    "oldLen": 172,
+    "newLen": 292,
+    "found": true
+  },
+  {
+    "li": 187,
+    "kind": "StrReplace",
+    "oldLen": 174,
+    "newLen": 290,
+    "found": true
+  },
+  {
+    "li": 194,
+    "kind": "StrReplace",
+    "oldLen": 56,
+    "newLen": 56,
+    "found": true
+  },
+  {
+    "li": 202,
+    "kind": "StrReplace",
+    "oldLen": 379,
+    "newLen": 387,
+    "found": true
+  },
+  {
+    "li": 202,
+    "kind": "StrReplace",
+    "oldLen": 546,
+    "newLen": 552,
+    "found": true
+  },
+  {
+    "li": 212,
+    "kind": "StrReplace",
+    "oldLen": 121,
+    "newLen": 121,
+    "found": true
+  },
+  {
+    "li": 846,
+    "kind": "StrReplace",
+    "oldLen": 78,
+    "newLen": 246,
+    "found": true
+  },
+  {
+    "li": 1485,
+    "kind": "StrReplace",
+    "oldLen": 166,
+    "newLen": 558,
+    "found": true
+  },
+  {
+    "li": 1485,
+    "kind": "StrReplace",
+    "oldLen": 98,
+    "newLen": 778,
+    "found": true
+  },
+  {
+    "li": 1790,
+    "kind": "StrReplace",
+    "oldLen": 124,
+    "newLen": 553,
+    "found": true
+  },
+  {
+    "li": 1791,
+    "kind": "StrReplace",
+    "oldLen": 74,
+    "newLen": 458,
+    "found": true
+  },
+  {
+    "li": 1819,
+    "kind": "StrReplace",
+    "oldLen": 76,
+    "newLen": 84,
+    "found": true
+  },
+  {
+    "li": 1832,
+    "kind": "StrReplace",
+    "oldLen": 84,
+    "newLen": 76,
+    "found": true
+  },
+  {
+    "li": 1832,
+    "kind": "StrReplace",
+    "oldLen": 74,
+    "newLen": 2254,
+    "found": true
+  },
+  {
+    "li": 1841,
+    "kind": "StrReplace",
+    "oldLen": 2178,
+    "newLen": 2152,
+    "found": true
+  },
+  {
+    "li": 1853,
+    "kind": "StrReplace",
+    "oldLen": 2152,
+    "newLen": 2666,
+    "found": true
+  },
+  {
+    "li": 1854,
+    "kind": "StrReplace",
+    "oldLen": 31,
+    "newLen": 27,
+    "found": true
+  },
+  {
+    "li": 1861,
+    "kind": "StrReplace",
+    "oldLen": 2662,
+    "newLen": 1633,
+    "found": true
+  }
+]

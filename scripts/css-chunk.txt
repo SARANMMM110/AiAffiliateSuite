@@ -1,0 +1,757 @@
+@import "tailwindcss";
+
+/**
+ * Medlio-matched premium SaaS system
+ * Font: Plus Jakarta Sans (exact family used by this UI pattern)
+ * Structure: soft canvas + floating blue rail + rounded white workspace
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #111827;
+  --color-ink-soft: #4b5563;
+  --color-ink-muted: #9ca3af;
+  --color-mist: #eef2ff;
+  --color-paper: #eef2f7;
+  --color-paper-deep: #e5ebf3;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-sidebar: #2f6bff;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.12);
+  --color-sidebar-active: #ffffff;
+  --color-line: #e6ebf2;
+  --color-line-strong: #d4dbe6;
+
+  --color-accent: #2f6bff;
+  --color-accent-strong: #1d4ed8;
+  --color-accent-soft: #dbe7ff;
+  --color-accent-warm: #f59e0b;
+
+  --color-warn: #d97706;
+  --color-warn-soft: #fef3c7;
+  --color-danger: #ef4444;
+  --color-danger-soft: #fee2e2;
+  --color-ok: #16a34a;
+  --color-ok-soft: #dcfce7;
+  --color-info: #2563eb;
+  --color-info-soft: #dbeafe;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-panel: 1.75rem;
+
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 8px 24px rgba(17, 24, 39, 0.06);
+  --shadow-md: 0 16px 40px rgba(17, 24, 39, 0.08);
+  --shadow-lg: 0 24px 60px rgba(47, 107, 255, 0.16);
+  --shadow-focus: 0 0 0 4px rgba(47, 107, 255, 0.18);
+
+  --space-page-x: 1.5rem;
+  --space-page-y: 1.25rem;
+  --space-section: 1.5rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .surface-panel {
+    border: 1px solid color-mix(in srgb, var(--color-line) 90%, transparent);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--color-ink-muted);
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 2.2vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+
+  .page-desc {
+    max-width: 40rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\components\ui\button.tsx","contents":"import type { ButtonHTMLAttributes } from "react";
+import { cn } from "@/lib/utils";
+
+type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Size = "sm" | "md" | "lg";
+
+const variants: Record<Variant, string> = {
+  primary:
+    "bg-accent text-white hover:bg-accent-strong shadow-[0_10px_24px_rgba(47,107,255,0.28)]",
+  secondary:
+    "bg-surface text-ink border border-line hover:bg-mist",
+  ghost: "bg-transparent text-ink-soft hover:bg-mist hover:text-ink",
+  danger: "bg-danger text-white hover:opacity-90",
+};
+
+const sizes: Record<Size, string> = {
+  sm: "rounded-xl px-3.5 py-2 text-xs",
+  md: "rounded-2xl px-5 py-2.5 text-sm",
+  lg: "rounded-2xl px-6 py-3 text-sm",
+};
+
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  size?: Size;
+  loading?: boolean;
+};
+
+export function Button({
+  className,
+  variant = "primary",
+  size = "md",
+  loading,
+  disabled,
+  children,
+  ...props
+}: Props) {
+  return (
+    <button
+      className={cn(
+        "inline-flex items-center justify-center gap-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+        variants[variant],
+        sizes[size],
+        className,
+      )}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading ? (
+        <>
+          <span className="sr-only">Please wait</span>
+          <span aria-hidden="true">Please wait…</span>
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\components\ui\card.tsx","contents":"import type { HTMLAttributes } from "react";
+import { cn } from "@/lib/utils";
+
+type Tone = "default" | "quiet" | "inset";
+
+const tones: Record<Tone, string> = {
+  default: "border-transparent bg-surface shadow-[0_10px_30px_rgba(17,24,39,0.06)]",
+  quiet: "border-line bg-mist/60 shadow-none",
+  inset: "border-line bg-paper shadow-none",
+};
+
+type Props = HTMLAttributes<HTMLDivElement> & {
+  tone?: Tone;
+  padding?: "sm" | "md" | "lg" | "none";
+};
+
+const paddings = {
+  none: "p-0",
+  sm: "p-4",
+  md: "p-5",
+  lg: "p-6 md:p-7",
+};
+
+export function Card({
+  className,
+  tone = "default",
+  padding = "md",
+  ...props
+}: Props) {
+  return (
+    <div
+      className={cn(
+        "rounded-3xl border",
+        tones[tone],
+        paddings[padding],
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\components\ui\badge.tsx","contents":"import type { HTMLAttributes } from "react";
+import { cn } from "@/lib/utils";
+
+type Tone = "default" | "accent" | "ok" | "warn" | "danger" | "muted";
+
+const tones: Record<Tone, string> = {
+  default: "bg-accent-soft text-accent-strong",
+  accent: "bg-accent text-white",
+  ok: "bg-ok-soft text-ok",
+  warn: "bg-warn-soft text-warn",
+  danger: "bg-danger-soft text-danger",
+  muted: "bg-mist text-ink-soft",
+};
+
+type Props = HTMLAttributes<HTMLSpanElement> & {
+  tone?: Tone;
+};
+
+export function Badge({ className, tone = "default", ...props }: Props) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide",
+        tones[tone],
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+"}}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\layouts\app-shell.tsx","contents":"import { useEffect, useId, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  Bell,
+  Coins,
+  FileText,
+  Home,
+  Image,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  Mic2,
+  PenLine,
+  Search,
+  Settings,
+  Shield,
+  Sparkles,
+  Video,
+  X,
+} from "lucide-react";
+import { useAuth } from "@/app/auth-context";
+import { useCredits } from "@/hooks/use-credits";
+import { Button } from "@/components/ui/button";
+import { APP_NAV, titleForPath } from "@/lib/nav";
+import { cn } from "@/lib/utils";
+
+const icons = {
+  "/app": Home,
+  "/app/pages": FileText,
+  "/app/voice": Mic2,
+  "/app/videos": Video,
+  "/app/bonuses": Sparkles,
+  "/app/thumbnails": Image,
+  "/app/email": Mail,
+  "/app/write": PenLine,
+  "/app/campaigns": LayoutDashboard,
+  "/app/credits": Coins,
+  "/app/account": Settings,
+  "/admin": Shield,
+} as const;
+
+function NavItems({
+  onNavigate,
+  isAdmin,
+}: {
+  onNavigate?: () => void;
+  isAdmin: boolean;
+}) {
+  const items = isAdmin
+    ? [...APP_NAV, { to: "/admin", label: "Admin", end: false as boolean | undefined }]
+    : APP_NAV;
+
+  const primary = items.filter((i) => i.to !== "/app/credits" && i.to !== "/app/account" && i.to !== "/admin");
+  const secondary = items.filter((i) => i.to === "/app/credits" || i.to === "/app/account" || i.to === "/admin");
+
+  const renderLink = (item: (typeof items)[number]) => {
+    const Icon = icons[item.to as keyof typeof icons] ?? Home;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        data-testid={item.to === "/admin" ? "nav-admin" : undefined}
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          cn(
+            "flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition",
+            isActive
+              ? "bg-sidebar-active text-accent shadow-sm"
+              : "text-white/85 hover:bg-sidebar-hover hover:text-white",
+          )
+        }
+      >
+        <Icon className="h-[18px] w-[18px] shrink-0" />
+        <span className="flex-1 truncate">{item.label}</span>
+      </NavLink>
+    );
+  };
+
+  return (
+    <nav className="flex flex-1 flex-col gap-6 overflow-auto" data-testid="app-sidebar-nav">
+      <div className="flex flex-col gap-1">{primary.map(renderLink)}</div>
+      <div className="mt-auto flex flex-col gap-1 border-t border-white/15 pt-4">
+        {secondary.map(renderLink)}
+      </div>
+    </nav>
+  );
+}
+
+function initials(name?: string | null, email?: string | null) {
+  const source = (name || email || "U").trim();
+  const parts = source.split(/\s+/);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
+export function AppShell() {
+  const { user, logout } = useAuth();
+  const credits = useCredits();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isAdmin = user?.role === "ADMIN";
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const drawerId = useId();
+  const pageTitle = titleForPath(location.pathname);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen]);
+
+  const brand = (
+    <Link to="/app" className="mb-8 block" onClick={() => setMobileOpen(false)}>
+      <p className="text-[1.65rem] font-extrabold tracking-tight text-white">
+        AI Affiliate
+      </p>
+      <p className="mt-0.5 text-xs font-semibold text-white/70">Suite</p>
+    </Link>
+  );
+
+  const sidebar = (
+    <>
+      {brand}
+      <NavItems isAdmin={isAdmin} onNavigate={() => setMobileOpen(false)} />
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-paper p-3 sm:p-4 lg:p-5">
+      <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-[1500px] gap-4 lg:min-h-[calc(100vh-2.5rem)] lg:gap-5">
+        {/* Desktop sidebar — Medlio floating blue rail */}
+        <aside className="sticky top-5 hidden h-[calc(100vh-2.5rem)] w-[15.5rem] shrink-0 flex-col rounded-[28px] bg-sidebar p-5 text-white shadow-[0_20px_50px_rgba(47,107,255,0.28)] lg:flex xl:w-64">
+          {sidebar}
+        </aside>
+
+        {/* Mobile drawer */}
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-labelledby={drawerId}>
+            <button
+              type="button"
+              className="absolute inset-0 bg-ink/40"
+              aria-label="Close navigation"
+              onClick={() => setMobileOpen(false)}
+            />
+            <aside className="absolute inset-y-3 left-3 flex w-[min(19rem,88vw)] flex-col rounded-[28px] bg-sidebar p-5 text-white shadow-lg">
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div id={drawerId}>{brand}</div>
+                <button
+                  type="button"
+                  className="rounded-xl p-2 text-white/80 hover:bg-white/10"
+                  aria-label="Close menu"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <NavItems isAdmin={isAdmin} onNavigate={() => setMobileOpen(false)} />
+            </aside>
+          </div>
+        ) : null}
+
+        {/* Main white workspace card */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-surface shadow-[0_16px_40px_rgba(17,24,39,0.06)]">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <button
+                type="button"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-line bg-mist text-ink lg:hidden"
+                aria-label="Open navigation"
+                aria-expanded={mobileOpen}
+                onClick={() => setMobileOpen(true)}
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <label className="relative hidden min-w-0 flex-1 sm:block md:max-w-md">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search anything here..."
+                  className="w-full rounded-full border border-line bg-paper px-10 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-muted focus:border-accent focus:shadow-[var(--shadow-focus)]"
+                />
+              </label>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <Link
+                to="/app/credits"
+                className="hidden rounded-2xl border border-line bg-mist px-3 py-2 text-right sm:block"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                  Credits
+                </p>
+                <p className="text-sm font-bold tabular-nums text-ink">
+                  {credits.isLoading ? "…" : (credits.data?.balance ?? 0)}
+                </p>
+              </Link>
+              <button
+                type="button"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink-soft"
+                aria-label="Notifications"
+              >
+                <Bell className="h-4 w-4" />
+              </button>
+              {isAdmin ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="lg:hidden"
+                  data-testid="nav-admin-mobile"
+                  onClick={() => navigate("/admin")}
+                >
+                  <Shield className="h-4 w-4" />
+                </Button>
+              ) : null}
+              <div className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-1 pl-1 pr-3">
+                <div className="grid h-9 w-9 place-items-center rounded-full bg-accent text-xs font-bold text-white">
+                  {initials(user?.fullName, user?.email)}
+                </div>
+                <div className="hidden min-w-0 sm:block">
+                  <p className="truncate text-sm font-semibold text-ink">
+                    {user?.fullName || "Creator"}
+                  </p>
+                  <p className="truncate text-[11px] text-ink-muted">{user?.email}</p>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="hidden md:inline-flex"
+                onClick={async () => {
+                  await logout();
+                  navigate("/login");
+                }}
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
+          </header>
+
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-sm text-ink-muted">Workspace</p>
+                <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
+                  {pageTitle}
+                </h1>
+              </div>
+            </div>
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\layouts\auth-layout.tsx","contents":"import { Link, Outlet } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+
+export function AuthLayout() {
+  return (
+    <div className="min-h-screen bg-paper p-4 sm:p-6">
+      <div className="mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl overflow-hidden rounded-[28px] bg-surface shadow-[0_20px_60px_rgba(17,24,39,0.08)] lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="relative hidden flex-col justify-between bg-sidebar p-10 text-white lg:flex">
+          <div>
+            <Badge className="bg-white/15 text-white">AI Affiliate Suite</Badge>
+            <h1 className="mt-8 max-w-md text-4xl font-extrabold leading-tight tracking-tight text-balance">
+              Build campaigns with a calm, premium workspace.
+            </h1>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-white/80">
+              Pages, voice, video, email, and offers — organized like a modern
+              product dashboard.
+            </p>
+          </div>
+          <div className="grid gap-3 text-sm text-white/85">
+            <div className="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur">
+              Create · Pages · Voice · Video · Thumbnails
+            </div>
+            <div className="rounded-2xl bg-white/10 px-4 py-3 backdrop-blur">
+              Promote · Email · Write · Bonuses · Campaigns
+            </div>
+          </div>
+        </section>
+        <section className="flex flex-col justify-center px-6 py-10 sm:px-10">
+          <div className="mx-auto w-full max-w-md">
+            <Link to="/" className="mb-8 inline-block text-2xl font-extrabold tracking-tight text-ink">
+              AI Affiliate Suite
+            </Link>
+            <Outlet />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\components\studio\page-header.tsx","contents":"import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+
+type Props = {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  className?: string;
+  titleAs?: "h1" | "h2";
+};
+
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  actions,
+  className,
+  titleAs = "h2",
+}: Props) {
+  const TitleTag = titleAs;
+  return (
+    <div
+      className={cn(
+        "mb-1 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+        className,
+      )}
+    >
+      <div className="min-w-0">
+        {eyebrow ? <Badge className="mb-2">{eyebrow}</Badge> : null}
+        <TitleTag className="page-title text-balance">{title}</TitleTag>
+        {description ? (
+          <p className="page-desc mt-2 text-sm">{description}</p>
+        ) : null}
+      </div>
+      {actions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
+    </div>
+  );
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\components\studio\section-tabs.tsx","contents":"import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export type SectionTab = {
+  id: string;
+  label: string;
+  "data-testid"?: string;
+};
+
+type Props = {
+  tabs: SectionTab[];
+  value: string;
+  onChange: (id: string) => void;
+  className?: string;
+  "aria-label"?: string;
+  "data-testid"?: string;
+  trailing?: ReactNode;
+};
+
+export function SectionTabs({
+  tabs,
+  value,
+  onChange,
+  className,
+  "aria-label": ariaLabel = "Sections",
+  "data-testid": testId,
+  trailing,
+}: Props) {
+  return (
+    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", className)}>
+      <div
+        role="tablist"
+        aria-label={ariaLabel}
+        data-testid={testId}
+        className="flex gap-1 overflow-x-auto rounded-2xl bg-paper p-1"
+      >
+        {tabs.map((tab) => {
+          const selected = tab.id === value;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              data-testid={tab["data-testid"]}
+              className={cn(
+                "shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition",
+                selected
+                  ? "bg-surface text-accent shadow-sm"
+                  : "text-ink-soft hover:bg-white/70 hover:text-ink",
+              )}
+              onClick={() => onChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+      {trailing}
+    </div>
+  );
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\components\studio\metric-card.tsx","contents":"import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+
+type Props = {
+  label: string;
+  value: ReactNode;
+  hint?: string;
+  className?: string;
+  highlight?: boolean;
+};
+
+export function MetricCard({ label, value, hint, className, highlight }: Props) {
+  return (
+    <Card
+      className={cn(
+        "p-5",
+        highlight && "bg-accent text-white shadow-[0_16px_40px_rgba(47,107,255,0.28)]",
+        className,
+      )}
+    >
+      <p className={cn("text-xs font-semibold", highlight ? "text-white/80" : "text-ink-muted")}>
+        {label}
+      </p>
+      <div
+        className={cn(
+          "mt-3 text-3xl font-bold tracking-tight tabular-nums",
+          highlight ? "text-white" : "text-ink",
+        )}
+      >
+        {value}
+      </div>
+      {hint ? (
+        <p className={cn("mt-2 text-sm", highlight ? "text-white/75" : "text-ink-soft")}>
+          {hint}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+"}},{"type":"tool_use","name":"Write","input":{"path":"d:\MMM\AI Affiliate\apps\web\src\pages\dashboard-page.tsx","contents":"import { Link } from "react-router-dom";
+import {
+  ArrowUpRight,
+  FileText,
+  Image,
+  LayoutDashboard,
+  Mail,
+  Mic2,
+  PenLine,
+  Sparkles,
+  Video,
+} from "lucide-react";
+import { useAuth } from "@/app/auth-context";
+import { useCredits } from "@/hooks/use-credits";
+import { MetricCard } from "@/components/studio/metric-card";
+import { PageHeader } from "@/components/studio/page-header";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+
+const modules = [
+  { to: "/app/pages", title: "Pages", blurb: "Build and publish affiliate landing pages.", icon: FileText },
+  { to: "/app/voice", title: "Voice Training", blurb: "Train a personal voice for video narration.", icon: Mic2 },
+  { to: "/app/videos", title: "Videos", blurb: "Script, illustrate, and render product videos.", icon: Video },
+  { to: "

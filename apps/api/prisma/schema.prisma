@@ -1,0 +1,1450 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PlanTier {
+  TIER1
+  TIER2
+  TIER3
+}
+
+enum PlanCode {
+  PERSONAL
+  PRO
+  UNLIMITED
+  AGENCY_50
+  AGENCY_100
+  AGENCY_250
+  WHITELABEL
+}
+
+enum RegistrationInviteStatus {
+  ACTIVE
+  REVOKED
+  EXHAUSTED
+  EXPIRED
+}
+
+enum AgencyMembershipStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+enum WhitelabelDomainStatus {
+  PENDING
+  DNS
+  VERIFY
+  FAILED
+  ACTIVE
+  DISABLED
+}
+
+enum CreditTransactionType {
+  INITIAL_ALLOCATION
+  PURCHASE
+  AI_GENERATION
+  REFUND
+  ADMIN_ADJUSTMENT
+}
+
+enum CreditPurchaseEnquiryStatus {
+  PENDING
+  CONTACTED
+  FULFILLED
+  CANCELLED
+}
+
+enum AICapability {
+  TEXT
+  IMAGE
+  SPEECH
+  VOICE_TRAINING
+  VIDEO
+}
+
+enum AssetKind {
+  IMAGE
+  AUDIO
+  VIDEO
+  DOCUMENT
+  OTHER
+}
+
+enum AssetStatus {
+  PENDING
+  READY
+  FAILED
+  DELETED
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum BonusStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum BonusType {
+  EBOOK
+  CHECKLIST
+  TEMPLATE
+  GUIDE
+  VIDEO
+  AUDIO
+  COURSE
+  RESOURCE_COLLECTION
+  OTHER
+}
+
+enum BonusDeliveryType {
+  DOWNLOAD
+  INTERNAL_PAGE
+  EXTERNAL_URL
+  COLLECTION
+}
+
+enum ThumbnailStatus {
+  DRAFT
+  COMPLETED
+  ARCHIVED
+}
+
+enum CampaignAssetKind {
+  LANDING_PAGE
+  EMAIL_TEMPLATE
+  EMAIL_CAMPAIGN
+  VIDEO_PROJECT
+  THUMBNAIL
+  BONUS
+  BONUS_BUNDLE
+  WRITE
+  MEDIA
+}
+
+enum CampaignEventType {
+  VISIT
+  LANDING_VIEW
+  CLICK
+  LEAD
+  CONVERSION
+  EMAIL_OPEN
+  EMAIL_CLICK
+  OTHER
+}
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum WriteKind {
+  EMAIL
+  DESCRIPTION
+  POST
+  HEADLINES
+  AD_COPY
+  REVIEW
+}
+
+enum VoiceProfileStatus {
+  DRAFT
+  TRAINING
+  READY
+  FAILED
+  DELETED
+}
+
+enum VoiceTrainingStatus {
+  PENDING
+  UPLOADING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum VideoType {
+  SALES
+  PRODUCT_PROMOTION
+  EXPLAINER
+}
+
+enum ScriptStyle {
+  EASY
+  PROFESSIONAL
+  CONVERSATIONAL
+  PERSUASIVE
+}
+
+enum VideoAspectRatio {
+  LANDSCAPE_16_9
+}
+
+enum VideoProjectStatus {
+  DRAFT
+  ANALYZING
+  SCRIPT_READY
+  SCENES_READY
+  GENERATING_ASSETS
+  READY_TO_RENDER
+  RENDERING
+  COMPLETED
+  FAILED
+}
+
+enum BackgroundJobType {
+  PRODUCT_ANALYSIS
+  SCRIPT_GENERATION
+  SCENE_IMAGE
+  SCENE_AUDIO
+  BATCH_SCENE_ASSETS
+  VIDEO_RENDER
+  VOICE_TRAINING
+  VOICE_PREVIEW
+  EMAIL_CAMPAIGN_DISPATCH
+  EMAIL_SEND
+  EMAIL_AUTOMATION_STEP
+}
+
+enum SubscriberStatus {
+  ACTIVE
+  UNSUBSCRIBED
+  BOUNCED
+  COMPLAINED
+  SUPPRESSED
+}
+
+enum ConsentType {
+  MARKETING
+  TRANSACTIONAL
+}
+
+enum ConsentAction {
+  GRANTED
+  WITHDRAWN
+  UPDATED
+}
+
+enum EmailCampaignLifecycle {
+  DRAFT
+  SCHEDULED
+  QUEUED
+  SENDING
+  PAUSED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum EmailDeliveryStatus {
+  QUEUED
+  SENDING
+  ACCEPTED
+  DELIVERED
+  DEFERRED
+  BOUNCED
+  COMPLAINED
+  REJECTED
+  CANCELLED
+  FAILED
+}
+
+enum EmailEventType {
+  ACCEPTED
+  DELIVERED
+  DEFERRED
+  BOUNCED
+  COMPLAINED
+  REJECTED
+  OPENED
+  CLICKED
+  UNSUBSCRIBED
+}
+
+enum AutomationStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum AutomationEnrollmentStatus {
+  ACTIVE
+  WAITING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum AutomationStepType {
+  SEND_EMAIL
+  WAIT
+  ADD_TAG
+  REMOVE_TAG
+  ADD_TO_LIST
+  REMOVE_FROM_LIST
+  CONDITION
+}
+
+enum BackgroundJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+model Plan {
+  id                 String   @id @default(uuid())
+  code               PlanCode @unique
+  tier               PlanTier
+  name               String
+  description        String @db.Text
+  seatLimit          Int?
+  monthlyCredits     Int      @default(0)
+  allowsCustomDomain Boolean  @default(false)
+  allowsSubUsers     Boolean  @default(false)
+  sortOrder          Int      @default(0)
+  isActive           Boolean  @default(true)
+  features           Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  users               User[]
+  registrationInvites RegistrationInvite[]
+  agencyAssignedMembers AgencyMembership[] @relation("AssignedPlan")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  fullName     String?
+  role         Role      @default(USER)
+  isActive     Boolean   @default(true)
+  planCode     PlanCode?
+  planId       String?  
+  agencyOwnerId String? 
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  plan                Plan?    @relation(fields: [planId], references: [id], onDelete: SetNull)
+  agencyOwner         User?    @relation("AgencyOwnerMembers", fields: [agencyOwnerId], references: [id], onDelete: SetNull)
+  agencyMembers       User[]   @relation("AgencyOwnerMembers")
+
+  sessions            UserSession[]
+  passwordResetTokens PasswordResetToken[]
+  creditAccount       CreditAccount?
+  creditTransactions  CreditTransaction[]
+  creditPurchaseEnquiries CreditPurchaseEnquiry[]
+  projects            Project[]
+  campaigns           Campaign[]
+  generatedAssets     GeneratedAsset[]
+  pages               LandingPage[]
+  writeGenerations    WriteGeneration[]
+  voiceProfiles       VoiceProfile[]
+  videoProjects       VideoProject[]
+  backgroundJobs      BackgroundJob[]
+  subscribers         Subscriber[]
+  emailLists          EmailList[]
+  emailTags           EmailTag[]
+  emailSegments       EmailSegment[]
+  consentEvents       ConsentEvent[]
+  subscriptionForms   SubscriptionForm[]
+  emailTemplates      EmailTemplate[]
+  emailDrafts         EmailDraft[]
+  emailCampaigns      EmailCampaign[]
+  emailDeliveries     EmailDelivery[]
+  emailAutomations    EmailAutomation[]
+  emailDeliverySettings EmailDeliverySettings?
+  wordpressSites      WordpressSite[]
+  bonuses             Bonus[]
+  bonusBundles        BonusBundle[]
+  thumbnails          Thumbnail[]
+  campaignEvents      CampaignEvent[]
+  campaignActivities  CampaignActivity[]
+  createdInvites      RegistrationInvite[] @relation("InviteCreator")
+  acceptedInvites     RegistrationInvite[] @relation("InviteAcceptedUser")
+  ownedAgencyMemberships AgencyMembership[] @relation("AgencyOwner")
+  memberAgencyMemberships AgencyMembership[] @relation("AgencyMember")
+  whitelabelDomains   WhitelabelDomain[]
+
+  @@index([role])
+  @@index([planCode])
+  @@index([agencyOwnerId])
+  @@index([createdAt])
+}
+
+model RegistrationInvite {
+  id             String                    @id @default(uuid())
+  tokenHash      String                    @unique
+  label          String?
+  planCode       PlanCode
+  planId         String                   
+  email          String?
+  status         RegistrationInviteStatus  @default(ACTIVE)
+  maxUses        Int                       @default(1)
+  useCount       Int                       @default(0)
+  expiresAt      DateTime?
+  createdById    String                   
+  acceptedUserId String?                  
+  acceptedAt     DateTime?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  plan         Plan  @relation(fields: [planId], references: [id], onDelete: Restrict)
+  createdBy    User  @relation("InviteCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  acceptedUser User? @relation("InviteAcceptedUser", fields: [acceptedUserId], references: [id], onDelete: SetNull)
+
+  @@index([planCode])
+  @@index([status])
+  @@index([createdById])
+  @@index([createdAt])
+}
+
+model AgencyMembership {
+  id              String                  @id @default(uuid())
+  agencyOwnerId   String                 
+  memberUserId    String?                
+  email           String
+  fullName        String?
+  status          AgencyMembershipStatus  @default(INVITED)
+  assignedPlanCode PlanCode
+  assignedPlanId  String                 
+  inviteTokenHash String?                 @unique
+  invitedById     String                 
+  acceptedAt      DateTime?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  agencyOwner  User @relation("AgencyOwner", fields: [agencyOwnerId], references: [id], onDelete: Cascade)
+  memberUser   User? @relation("AgencyMember", fields: [memberUserId], references: [id], onDelete: SetNull)
+  assignedPlan Plan @relation("AssignedPlan", fields: [assignedPlanId], references: [id], onDelete: Restrict)
+
+  @@unique([agencyOwnerId, email])
+  @@index([memberUserId])
+  @@index([agencyOwnerId, status])
+  @@index([assignedPlanCode])
+}
+
+model WhitelabelDomain {
+  id             String                 @id @default(uuid())
+  ownerUserId    String
+  hostname       String                 @unique
+  status         WhitelabelDomainStatus @default(PENDING)
+  brandName      String?                @db.VarChar(120)
+  tagline        String?                @db.VarChar(240)
+  logoUrl        String?                @db.VarChar(2048)
+  iconUrl        String?                @db.VarChar(2048)
+  primaryColor   String?                @db.VarChar(7)
+  secondaryColor String?                @db.VarChar(7)
+  loginHeadline  String?                @db.VarChar(200)
+  loginBody      String?                @db.Text
+  salesHeadline  String?                @db.VarChar(200)
+  salesBody      String?                @db.Text
+  menuLabels     Json?
+  supportEmail   String?                @db.VarChar(320)
+  websiteUrl     String?                @db.VarChar(500)
+  companyName    String?                @db.VarChar(120)
+  verifyToken    String?                @db.VarChar(64)
+  dnsNotes       String?                @db.Text
+  lastVerifyError String?               @db.VarChar(500)
+  verifiedAt     DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId])
+  @@index([status])
+}
+
+model UserSession {
+  id         String    @id @default(uuid())
+  userId     String   
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userAgent  String?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String   
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model CreditAccount {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  balance   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions CreditTransaction[]
+
+  @@index([balance])
+}
+
+model CreditTransaction {
+  id               String                @id @default(uuid())
+  userId           String               
+  accountId        String               
+  type             CreditTransactionType
+  amount           Int
+  previousBalance  Int
+  resultingBalance Int
+  description      String @db.Text
+  referenceId      String?
+  metadata         Json?
+  createdAt        DateTime              @default(now())
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account CreditAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([accountId, createdAt])
+  @@index([referenceId])
+  @@index([type])
+}
+
+/// Offline buy-credits request. Payment is handled by email; credits are not auto-granted.
+model CreditPurchaseEnquiry {
+  id               String                       @id @default(uuid())
+  userId           String
+  creditsRequested Int
+  quotedUsdCents   Int
+  status           CreditPurchaseEnquiryStatus  @default(PENDING)
+  note             String?                      @db.Text
+  adminNote        String?                      @db.Text
+  fulfilledAt      DateTime?
+  createdAt        DateTime                     @default(now())
+  updatedAt        DateTime                     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model AIProvider {
+  id           String   @id @default(uuid())
+  key          String   @unique
+  displayName  String
+  /// MySQL has no scalar lists - store AICapability enum values as JSON array.
+  capabilities Json     @default("[]")
+  isEnabled    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model GeneratedAsset {
+  id                  String      @id @default(uuid())
+  userId              String     
+  kind                AssetKind
+  status              AssetStatus @default(PENDING)
+  storageKey          String
+  mimeType            String
+  byteSize            Int
+  checksum            String?
+  providerKey         String?
+  creditTransactionId String?    
+  metadata            Json?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([storageKey])
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  userId      String       
+  name        String
+  description String? @db.Text
+  status      ProjectStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns Campaign[]
+  pages     LandingPage[]
+
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model LandingPage {
+  id               String     @id @default(uuid())
+  userId           String    
+  projectId        String?   
+  title            String
+  publicId         String     @unique
+  status           PageStatus @default(DRAFT)
+  document         Json
+  affiliateLink    String?
+  sourceProductUrl String?
+  extractionNotes  String? @db.Text
+  aiEnhanced       Boolean    @default(false)
+  publishedAt      DateTime?
+  wordpressSiteId  String?
+  wordpressPageId  String?
+  wordpressUrl     String?
+  wordpressSyncedAt DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  wordpressSite WordpressSite? @relation(fields: [wordpressSiteId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
+  @@index([status])
+  @@index([publicId])
+  @@index([wordpressSiteId])
+}
+
+model WordpressSite {
+  id            String    @id @default(uuid())
+  userId        String
+  label         String
+  siteUrl       String
+  username      String
+  /// AES-GCM sealed application password
+  appPassword   String    @db.Text
+  status        String    @default("CONNECTED")
+  lastError     String?   @db.Text
+  lastCheckedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pages LandingPage[]
+
+  @@index([userId, updatedAt])
+  @@unique([userId, siteUrl])
+}
+
+model WriteGeneration {
+  id                  String    @id @default(uuid())
+  userId              String   
+  kind                WriteKind
+  title               String
+  input               Json
+  content             String @db.Text
+  providerKey         String
+  creditCost          Int
+  creditTransactionId String?  
+  createdAt           DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([kind])
+}
+
+model Campaign {
+  id                   String         @id @default(uuid())
+  userId               String        
+  projectId            String?       
+  name                 String
+  description          String? @db.Text
+  objective            String?
+  campaignType         String?
+  targetAudience       String? @db.Text
+  marketNiche          String?
+  status               CampaignStatus @default(DRAFT)
+  startDate            DateTime?
+  endDate              DateTime?
+  productName          String?
+  productDescription   String? @db.Text
+  vendorName           String?
+  affiliateUrl         String?
+  trackingUrl          String?
+  productPrice         String?
+  commissionInfo       String?
+  offerDetails         String?
+  promotionalNotes     String? @db.Text
+  coreAngle            String?
+  mainBenefit          String?
+  usp                  String?
+  primaryMessage       String? @db.Text
+  callToAction         String?
+  trafficSources       Json?
+  promotionalStrategy  String?
+  notes                String? @db.Text
+  metadata             Json?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project    Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assets     CampaignAsset[]
+  events     CampaignEvent[]
+  activities CampaignActivity[]
+  bonuses    Bonus[]             @relation("BonusCampaigns")
+  thumbnails Thumbnail[]         @relation("ThumbnailCampaigns")
+  bundles    BonusBundle[]       @relation("BundleCampaigns")
+
+  @@index([userId, updatedAt])
+  @@index([projectId])
+  @@index([status])
+}
+
+model VoiceProfile {
+  id                 String             @id @default(uuid())
+  userId             String            
+  name               String
+  status             VoiceProfileStatus @default(DRAFT)
+  providerKey        String             @default("stub")
+  providerVoiceId    String?
+  consentAcceptedAt  DateTime
+  consentStatement   String @db.Text
+  consentIp          String?
+  lastTrainedAt      DateTime?
+  sampleAssetId      String?           
+  previewAssetId     String?           
+  metadata           Json?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trainingJobs VoiceTrainingJob[]
+  videoProjects VideoProject[]
+
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model VoiceTrainingJob {
+  id                  String              @id @default(uuid())
+  voiceProfileId      String             
+  userId              String             
+  status              VoiceTrainingStatus @default(PENDING)
+  providerKey         String
+  providerJobId       String?
+  sampleAssetId       String?            
+  errorMessage        String? @db.Text
+  creditTransactionId String?            
+  backgroundJobId     String?            
+  startedAt           DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  voiceProfile VoiceProfile @relation(fields: [voiceProfileId], references: [id], onDelete: Cascade)
+
+  @@index([voiceProfileId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model VideoProject {
+  id                 String             @id @default(uuid())
+  userId             String            
+  title              String
+  productUrl         String
+  productName        String?
+  productSummary     String? @db.Text
+  extractionNotes    String? @db.Text
+  videoType          VideoType          @default(PRODUCT_PROMOTION)
+  scriptStyle        ScriptStyle        @default(CONVERSATIONAL)
+  aspectRatio        VideoAspectRatio   @default(LANDSCAPE_16_9)
+  status             VideoProjectStatus @default(DRAFT)
+  script             String? @db.Text
+  voiceProfileId     String?           
+  renderAssetId      String?           
+  renderDurationSec  Float?
+  renderWidth        Int?
+  renderHeight       Int?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  voiceProfile VoiceProfile? @relation(fields: [voiceProfileId], references: [id], onDelete: SetNull)
+  scenes       VideoScene[]
+  renders      VideoRender[]
+
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model VideoScene {
+  id               String   @id @default(uuid())
+  videoProjectId   String  
+  order            Int
+  title            String
+  narrationText    String @db.Text   @default("")
+  imagePrompt      String @db.Text   @default("")
+  imageAssetId     String? 
+  audioAssetId     String? 
+  referenceAssetId String? 
+  durationSec      Float?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  videoProject VideoProject @relation(fields: [videoProjectId], references: [id], onDelete: Cascade)
+
+  @@unique([videoProjectId, order])
+  @@index([videoProjectId])
+}
+
+model VideoRender {
+  id                  String               @id @default(uuid())
+  videoProjectId      String              
+  status              BackgroundJobStatus  @default(QUEUED)
+  rendererKey         String
+  outputAssetId       String?             
+  errorMessage        String? @db.Text
+  creditTransactionId String?             
+  backgroundJobId     String?             
+  width               Int?
+  height              Int?
+  durationSec         Float?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  videoProject VideoProject @relation(fields: [videoProjectId], references: [id], onDelete: Cascade)
+
+  @@index([videoProjectId, createdAt])
+  @@index([status])
+}
+
+model BackgroundJob {
+  id             String              @id @default(uuid())
+  userId         String             
+  type           BackgroundJobType
+  status         BackgroundJobStatus @default(QUEUED)
+  progress       Int                 @default(0)
+  attemptCount   Int                 @default(0)
+  maxAttempts    Int                 @default(3)
+  idempotencyKey String?
+  resourceType   String?
+  resourceId     String?            
+  payload        Json?
+  result         Json?
+  errorMessage   String? @db.Text
+  lockedAt       DateTime?
+  lockedBy       String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([idempotencyKey])
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([resourceType, resourceId])
+}
+
+model Subscriber {
+  id               String           @id @default(uuid())
+  userId           String          
+  email            String
+  emailNormalized  String
+  firstName        String?
+  lastName         String?
+  status           SubscriberStatus @default(ACTIVE)
+  source           String?
+  customFields     Json?
+  marketingConsent Boolean          @default(false)
+  consentAt        DateTime?
+  consentSource    String?
+  consentMethod    String?
+  unsubscribedAt   DateTime?
+  unsubscribeSource String?
+  suppressedAt     DateTime?
+  suppressReason   String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listMembers      EmailListMember[]
+  tags             SubscriberTag[]
+  consentEvents    ConsentEvent[]
+  campaignRecipients EmailCampaignRecipient[]
+  deliveries       EmailDelivery[]
+  enrollments      AutomationEnrollment[]
+
+  @@unique([userId, emailNormalized])
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@index([userId, marketingConsent])
+}
+
+model EmailList {
+  id          String   @id @default(uuid())
+  userId      String  
+  name        String
+  description String? @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  members EmailListMember[]
+  forms   SubscriptionForm[]
+
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+}
+
+model EmailListMember {
+  id           String   @id @default(uuid())
+  listId       String  
+  subscriberId String  
+  createdAt    DateTime @default(now())
+
+  list       EmailList  @relation(fields: [listId], references: [id], onDelete: Cascade)
+  subscriber Subscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, subscriberId])
+  @@index([subscriberId])
+}
+
+model EmailTag {
+  id        String   @id @default(uuid())
+  userId    String  
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscribers SubscriberTag[]
+
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+}
+
+model SubscriberTag {
+  id           String   @id @default(uuid())
+  subscriberId String  
+  tagId        String  
+  createdAt    DateTime @default(now())
+
+  subscriber Subscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  tag        EmailTag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriberId, tagId])
+  @@index([tagId])
+}
+
+model EmailSegment {
+  id          String   @id @default(uuid())
+  userId      String  
+  name        String
+  description String? @db.Text
+  /// Validated filter AST - never raw SQL
+  definition  Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+}
+
+model ConsentEvent {
+  id           String        @id @default(uuid())
+  userId       String       
+  subscriberId String       
+  type         ConsentType
+  action       ConsentAction
+  source       String?
+  method       String?
+  evidence     String?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime      @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriber Subscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@index([subscriberId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model SubscriptionForm {
+  id              String   @id @default(uuid())
+  userId          String  
+  name            String
+  publicKey       String   @unique
+  listId          String? 
+  requireConsent  Boolean  @default(true)
+  doubleOptIn     Boolean  @default(false)
+  successMessage  String @db.Text   @default("Thanks - you are subscribed.")
+  isActive        Boolean  @default(true)
+  design          Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  list EmailList? @relation(fields: [listId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
+}
+
+model EmailTemplate {
+  id           String   @id @default(uuid())
+  userId       String  
+  name         String
+  category     String?
+  subject      String
+  previewText  String? @db.Text
+  htmlContent  String @db.Text
+  textContent  String @db.Text
+  isStarter    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([userId, category])
+}
+
+model EmailDraft {
+  id            String   @id @default(uuid())
+  userId        String  
+  name          String
+  subject       String
+  previewText   String? @db.Text
+  fromName      String?
+  fromEmail     String?
+  replyTo       String?
+  htmlContent   String @db.Text
+  textContent   String @db.Text
+  templateId    String? 
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+}
+
+model EmailCampaign {
+  id              String                @id @default(uuid())
+  userId          String               
+  name            String
+  status          EmailCampaignLifecycle @default(DRAFT)
+  subject         String
+  previewText     String? @db.Text
+  fromName        String?
+  fromEmail       String?
+  replyTo         String?
+  htmlContent     String @db.Text
+  textContent     String @db.Text
+  audience        Json
+  scheduledAt     DateTime?
+  timezone        String?               @default("UTC")
+  startedAt       DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  errorMessage    String? @db.Text
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipients EmailCampaignRecipient[]
+  deliveries EmailDelivery[]
+
+  @@index([userId, status])
+  @@index([userId, updatedAt])
+  @@index([status, scheduledAt])
+}
+
+model EmailCampaignRecipient {
+  id             String   @id @default(uuid())
+  campaignId     String  
+  subscriberId   String  
+  excludedReason String? @db.Text
+  createdAt      DateTime @default(now())
+
+  campaign   EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subscriber Subscriber    @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, subscriberId])
+  @@index([subscriberId])
+}
+
+model EmailDelivery {
+  id                String              @id @default(uuid())
+  userId            String             
+  subscriberId      String             
+  campaignId        String?            
+  automationId      String?            
+  enrollmentId      String?            
+  channel           String              @default("marketing")
+  status            EmailDeliveryStatus @default(QUEUED)
+  subject           String
+  htmlContent       String @db.Text
+  textContent       String @db.Text
+  providerKey       String              @default("mock")
+  providerMessageId String?
+  idempotencyKey    String              @unique
+  attemptCount      Int                 @default(0)
+  lastError         String? @db.Text
+  unsubscribeToken  String              @unique
+  queuedAt          DateTime            @default(now())
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriber Subscriber    @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  campaign   EmailCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  events     EmailEvent[]
+
+  @@index([userId, status])
+  @@index([campaignId])
+  @@index([subscriberId, createdAt])
+  @@index([providerMessageId])
+}
+
+model EmailEvent {
+  id               String         @id @default(uuid())
+  deliveryId       String        
+  type             EmailEventType
+  occurredAt       DateTime       @default(now())
+  meta             Json?
+  providerEventId  String?
+  createdAt        DateTime       @default(now())
+
+  delivery EmailDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@unique([providerEventId])
+  @@index([deliveryId, type])
+  @@index([type, occurredAt])
+}
+
+model EmailAutomation {
+  id          String           @id @default(uuid())
+  userId      String          
+  name        String
+  description String? @db.Text
+  status      AutomationStatus @default(DRAFT)
+  triggerType String
+  triggerConfig Json?
+  isStarter   Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps       AutomationStep[]
+  enrollments AutomationEnrollment[]
+
+  @@index([userId, status])
+  @@index([userId, updatedAt])
+}
+
+model AutomationStep {
+  id           String             @id @default(uuid())
+  automationId String            
+  order        Int
+  type         AutomationStepType
+  config       Json
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  automation EmailAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, order])
+  @@index([automationId])
+}
+
+model AutomationEnrollment {
+  id           String                     @id @default(uuid())
+  automationId String                    
+  subscriberId String                    
+  status       AutomationEnrollmentStatus @default(ACTIVE)
+  currentStep  Int                        @default(0)
+  nextRunAt    DateTime?
+  enrolledAt   DateTime                   @default(now())
+  completedAt  DateTime?
+  cancelledAt  DateTime?
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+
+  automation EmailAutomation      @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  subscriber Subscriber            @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  executions AutomationExecution[]
+
+  @@unique([automationId, subscriberId])
+  @@index([status, nextRunAt])
+  @@index([subscriberId])
+}
+
+model AutomationExecution {
+  id           String   @id @default(uuid())
+  enrollmentId String  
+  stepOrder    Int
+  status       String
+  result       Json?
+  errorMessage String? @db.Text
+  executedAt   DateTime @default(now())
+
+  enrollment AutomationEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, stepOrder])
+  @@index([enrollmentId, executedAt])
+}
+
+model Bonus {
+  id                String            @id @default(uuid())
+  userId            String           
+  name              String
+  shortDescription  String? @db.Text
+  detailedDescription String? @db.Text
+  category          String?
+  coverImageUrl     String?
+  coverAssetId      String?          
+  bonusValue        Decimal?          @db.Decimal(12, 2)
+  originalValue     Decimal?          @db.Decimal(12, 2)
+  bonusType         BonusType         @default(OTHER)
+  deliveryType      BonusDeliveryType @default(DOWNLOAD)
+  benefits          Json?
+  targetAudience    String? @db.Text
+  instructions      String? @db.Text
+  callToAction      String?
+  status            BonusStatus       @default(DRAFT)
+  slug              String?
+  externalUrl       String?
+  metadata          Json?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources BonusResource[]
+  bundles   BonusBundleItem[]
+  campaigns Campaign[]        @relation("BonusCampaigns")
+
+  @@unique([userId, slug])
+  @@index([userId, updatedAt])
+  @@index([status])
+  @@index([bonusType])
+}
+
+model BonusResource {
+  id           String   @id @default(uuid())
+  bonusId      String  
+  title        String
+  description  String? @db.Text
+  resourceType String?
+  fileUrl      String?
+  fileAssetId  String? 
+  externalUrl  String?
+  sortOrder    Int      @default(0)
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bonus Bonus @relation(fields: [bonusId], references: [id], onDelete: Cascade)
+
+  @@index([bonusId, sortOrder])
+}
+
+model BonusBundle {
+  id             String      @id @default(uuid())
+  userId         String     
+  name           String
+  description    String? @db.Text
+  displayedValue Decimal?    @db.Decimal(12, 2)
+  status         BonusStatus @default(DRAFT)
+  metadata       Json?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     BonusBundleItem[]
+  campaigns Campaign[]        @relation("BundleCampaigns")
+
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model BonusBundleItem {
+  id       String @id @default(uuid())
+  bundleId String
+  bonusId  String
+  sortOrder Int   @default(0)
+
+  bundle BonusBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  bonus  Bonus       @relation(fields: [bonusId], references: [id], onDelete: Cascade)
+
+  @@unique([bundleId, bonusId])
+  @@index([bundleId, sortOrder])
+}
+
+model Thumbnail {
+  id           String          @id @default(uuid())
+  userId       String         
+  name         String
+  status       ThumbnailStatus @default(DRAFT)
+  width        Int             @default(1280)
+  height       Int             @default(720)
+  preset       String?
+  templateKey  String?
+  designJson   Json
+  previewUrl   String?
+  exportUrl    String?
+  exportFormat String?
+  assetId      String?        
+  metadata     Json?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns Campaign[] @relation("ThumbnailCampaigns")
+
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model ThumbnailTemplate {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  name        String
+  category    String
+  width       Int
+  height      Int
+  designJson  Json
+  previewUrl  String?
+  isSystem    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+}
+
+model CampaignAsset {
+  id           String            @id @default(uuid())
+  campaignId   String           
+  kind         CampaignAssetKind
+  resourceId   String           
+  label        String?
+  sortOrder    Int               @default(0)
+  metadata     Json?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, kind, resourceId])
+  @@index([campaignId, sortOrder])
+  @@index([kind, resourceId])
+}
+
+model CampaignEvent {
+  id         String            @id @default(uuid())
+  campaignId String           
+  userId     String           
+  eventType  CampaignEventType
+  source     String?
+  value      Decimal?          @db.Decimal(12, 2)
+  metadata   Json?
+  occurredAt DateTime          @default(now())
+  createdAt  DateTime          @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, occurredAt])
+  @@index([userId, occurredAt])
+  @@index([eventType])
+}
+
+model CampaignActivity {
+  id         String   @id @default(uuid())
+  campaignId String  
+  userId     String  
+  action     String
+  summary    String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model EmailDeliverySettings {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  fromName        String?
+  fromEmail       String?
+  replyToEmail    String?
+  physicalAddress String? @db.Text
+  smtpHost        String?
+  smtpPort        Int      @default(587)
+  smtpUsername    String?
+  smtpPassword    String?
+  smtpEncryption  String   @default("STARTTLS")
+  emailsPerMinute Int      @default(30)
+  imapHost        String?
+  imapPort        Int      @default(993)
+  imapUsername    String?
+  imapPassword    String?
+  imapEncryption  String   @default("SSL/TLS")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/** Platform-wide key/value settings (admin-managed). */
+model PlatformSetting {
+  key       String   @id @db.VarChar(64)
+  value     String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

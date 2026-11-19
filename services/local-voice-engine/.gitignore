@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/tmp/
+data/voices/
+checkpoints_v2/
+vendor/OpenVoice/
+*.wav
+*.pth
+.cache/

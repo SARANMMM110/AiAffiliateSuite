@@ -1,0 +1,76 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds / caches
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+.turbo/
+.cache/
+
+# Environment & secrets (never commit)
+.env
+.env.*
+!.env.example
+!**/.env.example
+!**/.env.staging.example
+apps/api/.env
+apps/web/.env
+*.pem
+*.p12
+*.key
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Test / Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+e2e/.downloads/
+
+# Prisma local sqlite leftovers (Postgres is primary)
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
+# Uploads / local storage / temp runtime
+.tmp/
+.local-storage/
+infrastructure/storage/local/
+apps/api/.tmp-ffmpeg-verify/
+.tmp-cookies.txt
+.tmp-register.json
+
+# Research artifacts (not product source)
+rea-as-assets/
+
+# Local OpenVoice engine runtime (Phase 12) — keep app/scripts source; ignore weights/venv
+services/local-voice-engine/.venv/
+services/local-voice-engine/vendor/
+services/local-voice-engine/checkpoints_v2/
+services/local-voice-engine/data/
+services/local-voice-engine/**/__pycache__/
+
+# Packaging
+*.tgz
+*.zip
+!docs/**/*.md

@@ -1,0 +1,424 @@
+@import "tailwindcss";
+
+/**
+ * Medlio-matched premium SaaS system
+ * Font: Plus Jakarta Sans (exact family used by this UI pattern)
+ * Structure: soft canvas + blue rail + white workspace (Medlio shell)
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1c1917;
+  --color-ink-soft: #57534e;
+  --color-ink-muted: #a8a29e;
+  --color-mist: #f3f0eb;
+  --color-paper: #f6f3ee;
+  --color-paper-deep: #ebe6de;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #fffcf9;
+  --color-sidebar: #2f6bff;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.12);
+  --color-sidebar-active: #ffffff;
+  --color-line: #ddd5cb;
+  --color-line-strong: #c9bfb3;
+
+  --color-accent: #2f6bff;
+  --color-accent-strong: #1d4ed8;
+  --color-accent-soft: #e8efff;
+  --color-accent-warm: #f59e0b;
+
+  --color-warn: #d97706;
+  --color-warn-soft: #fef3c7;
+  --color-danger: #ef4444;
+  --color-danger-soft: #fee2e2;
+  --color-ok: #16a34a;
+  --color-ok-soft: #dcfce7;
+  --color-info: #2563eb;
+  --color-info-soft: #dbeafe;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-panel: 1.75rem;
+
+  /* Warm-tinted elevation — readable depth without cool grey cast */
+  --shadow-xs: 0 1px 2px rgba(48, 38, 28, 0.05);
+  --shadow-sm: 0 1px 2px rgba(48, 38, 28, 0.04), 0 6px 18px rgba(48, 38, 28, 0.07);
+  --shadow-md: 0 2px 6px rgba(48, 38, 28, 0.05), 0 14px 36px rgba(48, 38, 28, 0.09);
+  --shadow-lg: 0 8px 24px rgba(47, 107, 255, 0.14), 0 24px 56px rgba(48, 38, 28, 0.1);
+  --shadow-card: 0 1px 2px rgba(48, 38, 28, 0.04), 0 8px 24px rgba(48, 38, 28, 0.06);
+  --shadow-shell: 0 4px 16px rgba(48, 38, 28, 0.05), 0 28px 64px rgba(48, 38, 28, 0.1);
+  --shadow-focus: 0 0 0 4px rgba(47, 107, 255, 0.18);
+
+  --space-page-x: 1.5rem;
+  --space-page-y: 1.25rem;
+  --space-section: 1.5rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sales-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sales-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes sales-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.55rem);
+  }
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes auth-orb {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(2%, -3%) scale(1.06);
+  }
+}
+
+@keyframes auth-sheen {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .surface-panel {
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .panel-glow {
+    background:
+      radial-gradient(ellipse at top right, rgba(47, 107, 255, 0.08), transparent 45%),
+      var(--color-surface);
+  }
+
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+
+  .shadow-shell {
+    box-shadow: var(--shadow-shell);
+  }
+
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--color-ink-muted);
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 2.2vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+
+  .page-desc {
+    max-width: 40rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .sales-rise {
+    animation: sales-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .sales-rise-delay-1 {
+    animation-delay: 0.12s;
+  }
+
+  .sales-rise-delay-2 {
+    animation-delay: 0.24s;
+  }
+
+  .sales-rise-delay-3 {
+    animation-delay: 0.36s;
+  }
+
+  .sales-float {
+    animation: sales-float 5.5s ease-in-out infinite;
+  }
+
+  .sales-page {
+    --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+    --sales-ink: #0f172a;
+    --sales-soft: #64748b;
+    --sales-muted: #94a3b8;
+    --sales-line: #e2e8f0;
+    --sales-paper: #eef2f8;
+    --sales-surface: #ffffff;
+    --sales-blue: #2f6bff;
+    --sales-blue-deep: #1d4ed8;
+    --sales-navy: #0b1f4a;
+    --sales-grad: linear-gradient(135deg, #2f6bff 0%, #1d4ed8 55%, #2563eb 100%);
+    font-family: var(--font-sans);
+    color: var(--sales-ink);
+    background: var(--sales-paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sales-page .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.04em;
+    font-weight: 800;
+  }
+
+  .sales-wrap {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .sales-wrap {
+      padding-inline: 1.75rem;
+    }
+  }
+
+  .sales-section {
+    padding-block: clamp(4.5rem, 9vw, 7rem);
+  }
+
+  .sales-card {
+    background: var(--sales-surface);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 1.25rem;
+    box-shadow: 0 10px 30px rgba(15, 40, 90, 0.06);
+  }
+
+  .sales-btn-grad {
+    background: var(--sales-grad);
+    color: #fff;
+    box-shadow: 0 12px 28px rgba(47, 107, 255, 0.35);
+  }
+
+  .sales-btn-grad:hover {
+    filter: brightness(1.05);
+  }
+
+  .sales-mock-tilt {
+    transform: perspective(1200px) rotateY(-12deg) rotateX(4deg) translateY(0);
+    transform-origin: center right;
+  }
+
+  @media (max-width: 1023px) {
+    .sales-mock-tilt {
+      transform: none;
+    }
+  }
+
+  .auth-rise {
+    animation: auth-rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .auth-rise-delay-1 {
+    animation-delay: 0.1s;
+  }
+
+  .auth-rise-delay-2 {
+    animation-delay: 0.2s;
+  }
+
+  .auth-orb {
+    animation: auth-orb 14s ease-in-out infinite;
+  }
+
+  .auth-sheen {
+    animation: auth-sheen 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: 0.45s;
+  }
+
+  .sales-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: sales-marquee 28s linear infinite;
+  }
+
+  .sales-marquee-track:hover {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sales-rise,
+    .sales-float,
+    .sales-marquee-track {
+      animation: none !important;
+    }
+  }
+}
+
+/* Medlio active nav — white tab with concave notches into the blue rail */
+@layer components {
+  .medlio-nav-link {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-right: -1.25rem;
+    padding: 0.55rem 1.25rem 0.55rem 0.85rem;
+    border-radius: 1.15rem 0 0 1.15rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.82);
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .medlio-nav-link:hover:not(.is-active) {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .medlio-nav-link.is-active {
+    z-index: 2;
+    color: var(--color-sidebar);
+    background: var(--color-surface);
+    font-weight: 600;
+  }
+
+  .medlio-nav-link.is-active:hover {
+    color: var(--color-sidebar);
+    background: var(--color-surface);
+  }
+
+  .medlio-nav-link.is-active::before,
+  .medlio-nav-link.is-active::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 1.15rem;
+    height: 1.15rem;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .medlio-nav-link.is-active::before {
+    top: -1.15rem;
+    border-bottom-right-radius: 1.15rem;
+    box-shadow: 0.4rem 0.4rem 0 0 var(--color-surface);
+  }
+
+  .medlio-nav-link.is-active::after {
+    bottom: -1.15rem;
+    border-top-right-radius: 1.15rem;
+    box-shadow: 0.4rem -0.4rem 0 0 var(--color-surface);
+  }
+}
