@@ -44,6 +44,17 @@ describe("thumbnail canvas helpers", () => {
     expect(tiny.height).toBeGreaterThanOrEqual(16);
   });
 
+  it("allows partial off-canvas placement while dragging", () => {
+    const wide = clampElement(
+      { ...design.elements[2]!, x: 1000, y: 10, width: 600, height: 80 },
+      1280,
+      720,
+      "partial",
+    );
+    expect(wide.x).toBeGreaterThan(0);
+    expect(wide.x + wide.width).toBeGreaterThan(1280);
+  });
+
   it("reorders layers but keeps the background at the bottom", () => {
     const moved = moveLayer(design.elements, "title", "back");
     const order = sortedByZ(moved).map((e) => e.id);

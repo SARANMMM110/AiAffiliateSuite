@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FONT_OPTIONS, toColorInput, type LayerMove } from "./design-utils";
+import { fitTextFrame } from "./thumbnail-text";
 
 export type ElementPatch = Partial<ThumbnailElement>;
 
@@ -35,6 +36,8 @@ function ColorField({
 /** Simple inspector: text content + colours only (no advanced layout controls). */
 export function ElementInspector({
   element,
+  canvasWidth,
+  canvasHeight,
   onPatch,
   onDelete,
 }: {
@@ -49,6 +52,20 @@ export function ElementInspector({
   onUploadImage: (file: File) => void;
 }) {
   const k = (field: string) => `${element.id}:${field}`;
+
+  const patchText = (patch: ElementPatch, key: string) => {
+    const fitted = fitTextFrame({ ...element, ...patch }, canvasWidth, canvasHeight);
+    onPatch(
+      {
+        ...patch,
+        width: fitted.width,
+        height: fitted.height,
+        x: fitted.x,
+        y: fitted.y,
+      },
+      key,
+    );
+  };
 
   if (element.type === "background") {
     return (
@@ -77,7 +94,7 @@ export function ElementInspector({
           rows={3}
           value={element.text ?? ""}
           maxLength={2000}
-          onChange={(e) => onPatch({ text: e.target.value }, k("text"))}
+          onChange={(e) => patchText({ text: e.target.value }, k("text"))}
         />
         <ColorField
           label="Text colour"
@@ -94,7 +111,7 @@ export function ElementInspector({
               : FONT_OPTIONS[0].value
           }
           options={FONT_OPTIONS}
-          onChange={(e) => onPatch({ fontFamily: e.target.value }, k("fontFamily"))}
+          onChange={(e) => patchText({ fontFamily: e.target.value }, k("fontFamily"))}
         />
         <Input
           label="Size (px)"
@@ -106,10 +123,32 @@ export function ElementInspector({
           onChange={(e) => {
             const v = Number(e.target.value);
             if (Number.isFinite(v)) {
-              onPatch({ fontSize: Math.min(400, Math.max(8, v)) }, k("fontSize"));
+              patchText({ fontSize: Math.min(400, Math.max(8, v)) }, k("fontSize"));
             }
           }}
         />
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            label="X"
+            type="number"
+            data-testid="inspector-x"
+            value={Math.round(element.x)}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) onPatch({ x: v }, k("x"));
+            }}
+          />
+          <Input
+            label="Y"
+            type="number"
+            data-testid="inspector-y"
+            value={Math.round(element.y)}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) onPatch({ y: v }, k("y"));
+            }}
+          />
+        </div>
         <Button variant="danger" data-testid="element-delete" onClick={onDelete}>
           Delete text
         </Button>

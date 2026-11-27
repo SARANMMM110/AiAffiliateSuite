@@ -10,7 +10,7 @@ export const VOICE_TRAINING_NOT_CONFIGURED =
   "Voice training provider is not configured. Set AI_DEFAULT_VOICE_TRAINING_PROVIDER=openvoice (free local OpenVoice engine) or elevenlabs with ELEVENLABS_API_KEY. Start services/local-voice-engine first. Do not use the test provider in staging/production.";
 
 export const TEXT_NOT_CONFIGURED =
-  "Text provider is not configured. Set AI_DEFAULT_TEXT_PROVIDER=openai and OPENAI_API_KEY (server-only). Do not use the test provider in staging/production.";
+  "Text provider is not configured. Set AI_DEFAULT_TEXT_PROVIDER=anthropic and ANTHROPIC_API_KEY (or openai + OPENAI_API_KEY). Do not use the test provider in staging/production.";
 
 export const VIDEO_RENDERER_NOT_CONFIGURED =
   "Video renderer is not configured. Set VIDEO_RENDERER=ffmpeg (with FFMPEG_PATH) or VIDEO_RENDERER=creatomate (with CREATOMATE_API_KEY and a public HTTPS API_URL). Do not use the test renderer in staging/production.";

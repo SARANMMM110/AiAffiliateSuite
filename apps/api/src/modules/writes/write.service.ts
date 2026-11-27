@@ -3,6 +3,7 @@ import type { WriteKind, WriteRequestInput, WriteResult } from "@aas/shared";
 import { env } from "../../config/env.js";
 import { prisma } from "../../database/prisma.js";
 import { getAIRegistry } from "../../services/ai/registry.js";
+import { requireOpenAIApiKeyForProvider } from "../../services/ai/byok.js";
 import { AIProviderError } from "../../services/ai/types.js";
 import { applyCreditTransaction } from "../credits/credit.service.js";
 import { badRequest } from "../../utils/errors.js";
@@ -136,9 +137,14 @@ export async function generateWriting(
   input: WriteRequestInput,
 ): Promise<WriteResult> {
   const registry = getAIRegistry();
-  if (!registry.text.isConfigured()) {
+  const apiKey = await requireOpenAIApiKeyForProvider(
+    userId,
+    registry.text.key,
+    "text",
+  );
+  if (!apiKey && !registry.text.isConfigured()) {
     throw badRequest(
-      "AI text provider is not configured. Set AI_DEFAULT_TEXT_PROVIDER=openai and OPENAI_API_KEY (server-only). The test provider is for non-production only.",
+      "AI text provider is not configured. Add your OpenAI API key in Settings, or set a server text provider.",
     );
   }
 
@@ -166,6 +172,7 @@ export async function generateWriting(
       system,
       prompt,
       maxTokens: input.kind === "REVIEW" ? 2200 : 1200,
+      apiKey,
     });
 
     const record = await prisma.writeGeneration.create({

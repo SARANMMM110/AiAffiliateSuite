@@ -15,7 +15,7 @@ import {
   clampElement,
   sortedByZ,
 } from "./design-utils";
-import { LINE_HEIGHT, layoutText } from "./thumbnail-text";
+import { LINE_HEIGHT, layoutText, textContentHeight } from "./thumbnail-text";
 
 /* -------------------------------------------------------------------------- */
 /* Static SVG rendering (library previews, editor surface and PNG export)     */
@@ -111,7 +111,9 @@ function ElementNode({
           fontWeight={el.fontWeight ?? 700}
           fill={el.color ?? "#ffffff"}
           textAnchor={anchor}
-          style={{ whiteSpace: "pre" }}
+          // Hit testing goes through the transparent rect so browser text
+          // selection cannot steal the drag gesture.
+          style={{ whiteSpace: "pre", userSelect: "none", pointerEvents: "none" }}
         >
           {lines.map((line, i) => (
             <tspan key={i} x={x} y={el.y + size * 0.95 + i * size * LINE_HEIGHT}>
@@ -160,11 +162,19 @@ function ElementNode({
     }
   }
 
+  const hitH =
+    el.type === "text" ? Math.max(el.height, textContentHeight(el)) : el.height;
+
   return (
     <g
       data-element-id={el.id}
       transform={transform}
       opacity={el.opacity === 1 ? undefined : el.opacity}
+      style={
+        interactive && el.type !== "background" && !el.locked
+          ? { cursor: "move" }
+          : undefined
+      }
     >
       {content}
       {interactive && el.type !== "background" ? (
@@ -172,7 +182,7 @@ function ElementNode({
           x={el.x}
           y={el.y}
           width={el.width}
-          height={el.height}
+          height={hitH}
           fill="transparent"
           pointerEvents="all"
         />
@@ -222,10 +232,16 @@ export function ThumbnailSvg({
       className={className}
       style={
         fluid && contain
-          ? { width: "100%", height: "100%", display: "block" }
+          ? { width: "100%", height: "100%", display: "block", userSelect: "none" }
           : fluid
-          ? { width: "100%", height: "auto", display: "block", aspectRatio: `${design.width} / ${design.height}` }
-          : { display: "block", touchAction: "none" }
+          ? {
+              width: "100%",
+              height: "auto",
+              display: "block",
+              aspectRatio: `${design.width} / ${design.height}`,
+              userSelect: "none",
+            }
+          : { display: "block", touchAction: "none", userSelect: "none" }
       }
       data-testid={testId}
       onPointerDown={onPointerDown}
@@ -406,6 +422,7 @@ export function ThumbnailEditorCanvas({
     if (handleEl && selectedId) {
       const orig = d.elements.find((x) => x.id === selectedId);
       if (orig && !orig.locked) {
+        e.preventDefault();
         dragRef.current = {
           mode: "resize",
           id: orig.id,
@@ -426,8 +443,10 @@ export function ThumbnailEditorCanvas({
       onSelect(null);
       return;
     }
+    e.preventDefault();
     onSelect(el.id);
     if (!el.locked) {
+      // Prefer the live element (may already be mid-edit) as the drag origin.
       dragRef.current = {
         mode: "move",
         id: el.id,
@@ -443,18 +462,25 @@ export function ThumbnailEditorCanvas({
   const handlePointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
+    e.preventDefault();
     const p = toDesignPoint(e.clientX, e.clientY);
     const dx = p.x - drag.startX;
     const dy = p.y - drag.startY;
     if (!drag.began) {
-      if (Math.hypot(dx, dy) * scale < 3) return; // click, not a drag
+      // ~3 CSS pixels before a click becomes a drag.
+      if (Math.hypot(dx, dy) * scale < 3) return;
       drag.began = true;
       onTransientStart();
     }
     const d = designRef.current;
     if (drag.mode === "move") {
       replaceElement(
-        clampElement({ ...drag.orig, x: drag.orig.x + dx, y: drag.orig.y + dy }, d.width, d.height),
+        clampElement(
+          { ...drag.orig, x: drag.orig.x + dx, y: drag.orig.y + dy },
+          d.width,
+          d.height,
+          "partial",
+        ),
       );
     } else {
       replaceElement(resizeElement(drag.orig, drag.handle, dx, dy, d.width, d.height));
@@ -475,18 +501,33 @@ export function ThumbnailEditorCanvas({
 
   let overlay: ReactNode = null;
   if (selected && selected.type !== "background") {
+    const boxH =
+      selected.type === "text"
+        ? Math.max(selected.height, textContentHeight(selected))
+        : selected.height;
     const cx = selected.x + selected.width / 2;
-    const cy = selected.y + selected.height / 2;
+    const cy = selected.y + boxH / 2;
     overlay = (
       <g
         data-testid="selection-overlay"
         transform={selected.rotation ? `rotate(${selected.rotation} ${cx} ${cy})` : undefined}
       >
+        {/* Drag surface so the whole selection box moves the layer, not just glyphs. */}
+        <rect
+          data-element-id={selected.id}
+          x={selected.x}
+          y={selected.y}
+          width={selected.width}
+          height={boxH}
+          fill="transparent"
+          pointerEvents="all"
+          style={{ cursor: selected.locked ? "default" : "move" }}
+        />
         <rect
           x={selected.x}
           y={selected.y}
           width={selected.width}
-          height={selected.height}
+          height={boxH}
           fill="none"
           stroke="#0f6b5c"
           strokeWidth={2 / scale}
@@ -495,6 +536,7 @@ export function ThumbnailEditorCanvas({
         />
         {!selected.locked
           ? HANDLES.map((h) => {
+              // Resize against the stored box so handle math matches element bounds.
               const hx = selected.x + ((h.sx + 1) / 2) * selected.width;
               const hy = selected.y + ((h.sy + 1) / 2) * selected.height;
               return (
@@ -522,6 +564,7 @@ export function ThumbnailEditorCanvas({
       ref={wrapRef}
       className="flex h-[min(70vh,640px)] min-h-[320px] items-center justify-center overflow-auto rounded-2xl border border-line bg-[repeating-conic-gradient(#ece8dc_0%_25%,#f6f3ea_0%_50%)] bg-[length:20px_20px] p-4"
       data-testid="thumbnail-canvas-viewport"
+      style={{ touchAction: "none" }}
     >
       <div
         className="shrink-0 shadow-[0_20px_60px_rgba(20,32,27,0.18)]"

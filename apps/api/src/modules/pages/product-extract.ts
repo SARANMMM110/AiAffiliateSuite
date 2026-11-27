@@ -427,7 +427,7 @@ function extractFromHtml(
   productUrl: string,
   html: string,
 ): Omit<ExtractedProduct, "notes" | "fetched" | "url"> & { thin: boolean } {
-  const $ = cheerio.load(html);
+    const $ = cheerio.load(html);
   const host = (() => {
     try {
       return new URL(productUrl).hostname;
@@ -440,23 +440,23 @@ function extractFromHtml(
   const market = extractMarketplaceCopy($, host);
 
   const ogTitle = cleanText($('meta[property="og:title"]').attr("content"), 500);
-  const twitterTitle = cleanText(
-    $('meta[name="twitter:title"]').attr("content"),
+    const twitterTitle = cleanText(
+      $('meta[name="twitter:title"]').attr("content"),
     500,
-  );
+    );
   const docTitle = cleanText($("title").first().text(), 500);
   const h1 = cleanText($("h1").first().text(), 500);
 
-  const ogDescription = cleanText(
-    $('meta[property="og:description"]').attr("content"),
-  );
+    const ogDescription = cleanText(
+      $('meta[property="og:description"]').attr("content"),
+    );
   const metaDescription = cleanText($('meta[name="description"]').attr("content"));
   const bodyCopy = extractBodyCopy($);
 
-  const ogImage = absolutize(
-    productUrl,
-    $('meta[property="og:image"]').attr("content"),
-  );
+    const ogImage = absolutize(
+      productUrl,
+      $('meta[property="og:image"]').attr("content"),
+    );
 
   let title =
     pickBetterTitle(
@@ -750,14 +750,14 @@ export async function extractProductFromUrl(
     }
   })();
 
-  return {
-    url: productUrl,
-    title: null,
+    return {
+      url: productUrl,
+      title: null,
     description: `Product page at ${host}. Source URL: ${productUrl}.`,
-    imageUrl: null,
+      imageUrl: null,
     notes: [
       "Could not extract rich product details from this URL (site may block automated readers). Paste a public landing page or enter a summary manually.",
     ],
-    fetched: false,
-  };
+      fetched: false,
+    };
 }

@@ -349,6 +349,8 @@ model User {
   planCode     PlanCode?
   planId       String?  
   agencyOwnerId String? 
+  /** BYOK: sealed OpenAI API key (text + image). Voice/other providers stay server-side. */
+  openaiApiKeyEnc String? @db.Text
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

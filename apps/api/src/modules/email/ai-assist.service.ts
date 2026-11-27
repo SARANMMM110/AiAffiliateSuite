@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AiEmailAssistInput } from "@aas/shared";
 import { env } from "../../config/env.js";
 import { prisma } from "../../database/prisma.js";
+import { requireOpenAIApiKeyForProvider } from "../../services/ai/byok.js";
 import { getAIRegistry } from "../../services/ai/registry.js";
 import { applyCreditTransaction } from "../credits/credit.service.js";
 import { badRequest, notFound } from "../../utils/errors.js";
@@ -85,9 +86,14 @@ function buildAssistPrompt(input: AiEmailAssistInput): {
 
 export async function runEmailAiAssist(userId: string, input: AiEmailAssistInput) {
   const registry = getAIRegistry();
-  if (!registry.text.isConfigured()) {
+  const apiKey = await requireOpenAIApiKeyForProvider(
+    userId,
+    registry.text.key,
+    "text",
+  );
+  if (!apiKey && !registry.text.isConfigured()) {
     throw badRequest(
-      "AI text provider is not configured. Set AI_DEFAULT_TEXT_PROVIDER=openai and OPENAI_API_KEY (server-only).",
+      "AI text provider is not configured. Add your OpenAI API key in Settings.",
     );
   }
 
@@ -151,6 +157,7 @@ export async function runEmailAiAssist(userId: string, input: AiEmailAssistInput
       system,
       prompt,
       maxTokens: 1200,
+      apiKey,
     });
 
     const record = await prisma.writeGeneration.create({

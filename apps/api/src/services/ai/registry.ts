@@ -5,6 +5,7 @@ import {
   createElevenLabsVoiceTrainingProvider,
 } from "./elevenlabs.provider.js";
 import { createFalImageProvider } from "./fal.image.provider.js";
+import { createAnthropicTextProvider } from "./anthropic.provider.js";
 import { createOpenAITextProvider } from "./openai.provider.js";
 import { createOpenAIImageProvider } from "./openai.image.provider.js";
 import { createOpenAISpeechProvider } from "./openai.speech.provider.js";
@@ -52,6 +53,9 @@ function resolveTextProvider(): TextGenerationProvider {
   }
   if (cfg.AI_DEFAULT_TEXT_PROVIDER === "openai") {
     return createOpenAITextProvider();
+  }
+  if (cfg.AI_DEFAULT_TEXT_PROVIDER === "anthropic") {
+    return createAnthropicTextProvider();
   }
   return stubTextProvider;
 }

@@ -134,8 +134,20 @@ type OpenAIImageJson = {
   };
 };
 
+function isSpendLimitBody(body: string): boolean {
+  return /insufficient_quota|project_spend_limit|billing_hard_limit|exceeded.*spend/i.test(
+    body,
+  );
+}
+
 function throwForOpenAIImageStatus(status: number, body: string): never {
-  if (status === 429) {
+  if (status === 429 || isSpendLimitBody(body)) {
+    if (isSpendLimitBody(body)) {
+      throw new AIProviderError(
+        "PROVIDER_ERROR",
+        "OpenAI project spend limit reached. Raise the limit at platform.openai.com → Project → Limits, then generate the cover again.",
+      );
+    }
     throw new AIProviderError(
       "PROVIDER_ERROR",
       "OpenAI Images rate limit exceeded. Wait a moment and try again.",
@@ -326,18 +338,23 @@ export function createOpenAIImageProvider(): ImageGenerationProvider {
     capabilities: ["IMAGE"],
     isConfigured: () => Boolean(env().OPENAI_API_KEY?.trim()),
     async generateImage(request) {
-      const key = env().OPENAI_API_KEY?.trim();
+      const key = request.apiKey?.trim() || env().OPENAI_API_KEY?.trim();
       if (!key) {
         throw new AIProviderError(
           "NOT_CONFIGURED",
-          "OPENAI_API_KEY is missing. Set it server-side and AI_DEFAULT_IMAGE_PROVIDER=openai.",
+          "OpenAI API key missing. Add your key in Settings, or set OPENAI_API_KEY on the server.",
         );
       }
       if (!request.prompt.trim()) {
         throw new AIProviderError("VALIDATION_ERROR", "Prompt is required");
       }
 
-      const model = env().OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare";
+      // gpt-image-1 was shut down Oct 2026 — remap legacy env values.
+      const rawModel = env().OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare";
+      const model =
+        rawModel === "gpt-image-1" || rawModel === "dall-e-2" || rawModel === "dall-e-3"
+          ? "gpt-image-2.5-flare"
+          : rawModel;
       const size = mapOpenAIImageSize(request.width, request.height, model);
       const outputFormat = "png";
 
@@ -381,12 +398,23 @@ export function createOpenAIImageProvider(): ImageGenerationProvider {
               outputFormat,
               signal: controller.signal,
             });
-          } else if (!res.ok && res.status === 429 && env().NODE_ENV !== "production") {
-            await res.text();
+          } else if (!res.ok && res.status === 429) {
+            const editBody = scrub(await res.text());
+            if (isSpendLimitBody(editBody)) {
+              throwForOpenAIImageStatus(res.status, editBody);
+            }
+            // Transient rate limit on edits — try text generations before failing.
             console.warn(
-              "[openai.image] edits rate limited; using local placeholder cover",
+              "[openai.image] edits rate limited; falling back to generations",
             );
-            return generateLocalPlaceholderImage(request);
+            res = await postOpenAIImageGenerations({
+              key,
+              model,
+              prompt: `${request.prompt}\n\n(Reference image temporarily unavailable via edits; create an original cover from the text direction above.)`,
+              size,
+              outputFormat,
+              signal: controller.signal,
+            });
           }
         } else {
           res = await postOpenAIImageGenerations({
@@ -401,8 +429,12 @@ export function createOpenAIImageProvider(): ImageGenerationProvider {
 
         if (!res.ok) {
           const body = scrub(await res.text());
-          // Local/dev: keep bonus cover UX unblocked when OpenAI quota is exhausted.
-          if (res.status === 429 && env().NODE_ENV !== "production") {
+          // Never return a fake gradient for spend/quota failures — surface the real error.
+          if (
+            res.status === 429 &&
+            !isSpendLimitBody(body) &&
+            env().NODE_ENV !== "production"
+          ) {
             console.warn(
               "[openai.image] rate limited; using local placeholder cover",
             );
@@ -426,6 +458,7 @@ export function createOpenAIImageProvider(): ImageGenerationProvider {
         if (
           err instanceof AIProviderError &&
           /rate limit/i.test(err.message) &&
+          !/spend limit|insufficient_quota|billing/i.test(err.message) &&
           env().NODE_ENV !== "production"
         ) {
           console.warn(

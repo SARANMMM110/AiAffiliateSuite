@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import type { BonusDeliveryType, BonusType, UpdateBonusInput } from "@aas/shared";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/toast";
 import { StatusBadge } from "@/components/studio/status-badge";
+import {
+  downloadBlob,
+  safeFilename,
+} from "@/components/thumbnails/thumbnail-export";
 import {
   errMessage,
   formatDateTime,
@@ -152,12 +157,11 @@ export function BonusEditorPage() {
 }
 
 function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
-  const navigate = useNavigate();
   const qc = useQueryClient();
+  const toast = useToast();
   const [form, setForm] = useState<FormState>(() => toForm(bonus));
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const [coverHeadline, setCoverHeadline] = useState(bonus.name);
   const [coverText, setCoverText] = useState(bonus.shortDescription ?? "");
   const [coverPrompt, setCoverPrompt] = useState("");
@@ -195,51 +199,13 @@ function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
   const saveMutation = useMutation({
     mutationFn: () => bonusesApi.updateBonus(bonus.id, payload),
     onSuccess: (next) => {
-      setNotice("Saved.");
+      toast.success("Saved.", "Bonus");
       applyServer(next);
       const nextForm = toForm(next);
       setForm(nextForm);
       setBaseline(JSON.stringify(toPayload(nextForm)));
     },
-    onError: (e) => setError(errMessage(e, "Save failed")),
-  });
-
-  const statusMutation = useMutation({
-    mutationFn: async (action: "publish" | "unpublish" | "archive") => {
-      if (dirty) await bonusesApi.updateBonus(bonus.id, payload);
-      if (action === "publish") return bonusesApi.publishBonus(bonus.id);
-      if (action === "unpublish") return bonusesApi.unpublishBonus(bonus.id);
-      return bonusesApi.archiveBonus(bonus.id);
-    },
-    onSuccess: (next) => {
-      setNotice(`Status is now ${next.status}.`);
-      applyServer(next);
-      const nextForm = toForm(next);
-      setForm(nextForm);
-      setBaseline(JSON.stringify(toPayload(nextForm)));
-    },
-    onError: (e) => setError(errMessage(e, "Status change failed")),
-  });
-
-  const duplicateMutation = useMutation({
-    mutationFn: () => bonusesApi.duplicateBonus(bonus.id),
-    onSuccess: (copy) => {
-      void qc.invalidateQueries({ queryKey: ["bonuses"] });
-      navigate(`/app/bonuses/${copy.id}`);
-    },
-    onError: (e) => setError(errMessage(e, "Duplicate failed")),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: () => bonusesApi.deleteBonus(bonus.id),
-    onSuccess: () => {
-      // Drop detail cache first so invalidate does not refetch the deleted bonus (404).
-      qc.removeQueries({ queryKey: ["bonuses", "detail", bonus.id] });
-      void qc.invalidateQueries({ queryKey: ["bonuses", "list"] });
-      void qc.invalidateQueries({ queryKey: ["bonuses", "stats"] });
-      navigate("/app/bonuses", { replace: true });
-    },
-    onError: (e) => setError(errMessage(e, "Delete failed")),
+    onError: (e) => toast.error(errMessage(e, "Save failed"), "Bonus"),
   });
 
   const generateCoverMutation = useMutation({
@@ -279,16 +245,27 @@ function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
           : result.bonus,
       );
       void qc.invalidateQueries({ queryKey: ["bonuses", "list"] });
-      setNotice(
-        result.placeholder || result.image.placeholder
-          ? "OpenAI rate limit — temporary placeholder shown (not a real AI cover). Wait a few minutes and generate again for high-quality results."
-          : result.creditCost > 0
+      if (result.placeholder || result.image.placeholder) {
+        toast.info(
+          "Image provider was rate-limited — temporary placeholder shown (not a real AI cover). Wait a few minutes and generate again.",
+          "Bonus cover",
+        );
+      } else {
+        toast.success(
+          result.creditCost > 0
             ? `High-quality cover generated (−${result.creditCost} credits).`
             : "High-quality cover generated.",
-      );
-      setError(null);
+          "Bonus cover",
+        );
+      }
     },
-    onError: (e) => setError(errMessage(e, "Cover generation failed")),
+    onError: (e) =>
+      toast.push({
+        title: "Bonus cover",
+        message: errMessage(e, "Cover generation failed"),
+        tone: "error",
+        durationMs: 12_000,
+      }),
   });
 
   async function handleUpload(
@@ -296,7 +273,6 @@ function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
     target: "reference" | { resourceKey: string },
   ) {
     if (!file) return;
-    setError(null);
     const uploadKey =
       target === "reference" ? "reference" : target.resourceKey;
     setUploading(uploadKey);
@@ -321,20 +297,49 @@ function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
         }));
       }
     } catch (e) {
-      setError(errMessage(e, "Upload failed"));
+      toast.error(errMessage(e, "Upload failed"), "Upload");
     } finally {
       setUploading(null);
     }
   }
 
-  const busy =
-    saveMutation.isPending || statusMutation.isPending || generateCoverMutation.isPending;
+  const busy = saveMutation.isPending || generateCoverMutation.isPending;
   const canGenerateCover =
     genWay === "prompt"
       ? Boolean(coverPrompt.trim())
       : Boolean(coverHeadline.trim()) ||
         Boolean(coverText.trim()) ||
         Boolean(referenceAssetId);
+
+  async function downloadCoverImage() {
+    const imageUrl = form.coverImageUrl?.trim();
+    if (!imageUrl) {
+      toast.error("Generate a bonus image first.", "Download");
+      return;
+    }
+    setDownloading(true);
+    try {
+      const response = await fetch(resolveApiUrl(imageUrl), {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Could not download the bonus image.");
+      }
+      const blob = await response.blob();
+      const ext =
+        blob.type.includes("jpeg") || blob.type.includes("jpg")
+          ? "jpg"
+          : blob.type.includes("webp")
+            ? "webp"
+            : "png";
+      downloadBlob(blob, safeFilename(form.name || "bonus-cover", ext));
+      toast.success("Bonus image downloaded.", "Download");
+    } catch (e) {
+      toast.error(errMessage(e, "Download failed"), "Download");
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <div className="grid gap-6" data-testid="bonus-editor">
@@ -356,68 +361,16 @@ function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {bonus.status !== "PUBLISHED" ? (
-            <Button
-              data-testid="bonus-publish"
-              disabled={busy}
-              onClick={() => {
-                const v = validate();
-                if (v) return setError(v);
-                setError(null);
-                statusMutation.mutate("publish");
-              }}
-            >
-              Publish
-            </Button>
-          ) : (
-            <Button
-              variant="secondary"
-              data-testid="bonus-unpublish"
-              disabled={busy}
-              onClick={() => statusMutation.mutate("unpublish")}
-            >
-              Unpublish
-            </Button>
-          )}
-          {bonus.status !== "ARCHIVED" ? (
-            <Button
-              variant="secondary"
-              data-testid="bonus-archive"
-              disabled={busy}
-              onClick={() => statusMutation.mutate("archive")}
-            >
-              Archive
-            </Button>
-          ) : null}
           <Button
-            variant="secondary"
-            data-testid="bonus-duplicate"
-            loading={duplicateMutation.isPending}
-            onClick={() => duplicateMutation.mutate()}
+            data-testid="bonus-download-cover"
+            disabled={!form.coverImageUrl || downloading}
+            loading={downloading}
+            onClick={() => void downloadCoverImage()}
           >
-            Duplicate
-          </Button>
-          <Button
-            variant="danger"
-            data-testid="bonus-delete"
-            loading={deleteMutation.isPending}
-            onClick={() => {
-              if (confirm(`Delete "${bonus.name}"? This cannot be undone.`)) {
-                deleteMutation.mutate();
-              }
-            }}
-          >
-            Delete
+            Download
           </Button>
         </div>
       </div>
-
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {notice ? (
-        <Alert tone={/placeholder|rate limit/i.test(notice) ? "info" : "success"}>
-          {notice}
-        </Alert>
-      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="grid gap-6">
@@ -583,8 +536,6 @@ function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
                   disabled={!canGenerateCover || busy}
                   loading={generateCoverMutation.isPending}
                   onClick={() => {
-                    setError(null);
-                    setNotice(null);
                     generateCoverMutation.mutate();
                   }}
                 >
@@ -704,9 +655,10 @@ function BonusEditorForm({ bonus }: { bonus: BonusDetail }) {
               loading={saveMutation.isPending}
               onClick={() => {
                 const v = validate();
-                if (v) return setError(v);
-                setError(null);
-                setNotice(null);
+                if (v) {
+                  toast.error(v, "Bonus");
+                  return;
+                }
                 saveMutation.mutate();
               }}
             >

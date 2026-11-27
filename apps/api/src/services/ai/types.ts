@@ -33,6 +33,8 @@ export type TextGenerationRequest = {
   prompt: string;
   system?: string;
   maxTokens?: number;
+  /** BYOK override — preferred over server OPENAI_API_KEY when set. */
+  apiKey?: string;
 };
 
 export type TextGenerationResult = {
@@ -49,6 +51,8 @@ export type ImageGenerationRequest = {
   width?: number;
   height?: number;
   referenceImageKey?: string;
+  /** BYOK override — preferred over server OPENAI_API_KEY when set. */
+  apiKey?: string;
 };
 
 export type ImageGenerationResult = {

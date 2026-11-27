@@ -108,6 +108,8 @@ export function VoiceStudioPage() {
     "Hello! This is my personal AI voice. I can now generate speech using my own voice whenever I need it.",
   );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  /** Only autoplay after an explicit Play / Generate click — never on page load. */
+  const [autoPlayPreview, setAutoPlayPreview] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [history, setHistory] = useState<
     Array<{ text: string; url: string; at: string; style: string; tone: string }>
@@ -147,6 +149,7 @@ export function VoiceStudioPage() {
     // Always reset playback when selection changes so Test Voice only
     // plays the currently selected saved voice.
     setPreviewUrl(null);
+    setAutoPlayPreview(false);
     setHistory([]);
     setError(null);
     setSuccess(null);
@@ -165,7 +168,8 @@ export function VoiceStudioPage() {
         } else {
           setSettings(DEFAULT_VOICE_SETTINGS);
         }
-        // Only show this voice's own preview — never carry over another profile's audio.
+        // Show saved preview in controls, but do not autoplay on open/select.
+        setAutoPlayPreview(false);
         setPreviewUrl(r.voice.previewUrl ?? null);
       })
       .catch((e) =>
@@ -518,6 +522,7 @@ export function VoiceStudioPage() {
         const nextUrl = d.voice.previewUrl;
         if (nextUrl && nextAssetId && nextAssetId !== previousAssetId) {
           const busted = `${nextUrl}${nextUrl.includes("?") ? "&" : "?"}t=${Date.now()}`;
+          setAutoPlayPreview(true);
           setPreviewUrl(busted);
           setHistory((h) =>
             [
@@ -1155,7 +1160,7 @@ export function VoiceStudioPage() {
             {previewUrl ? (
               <audio
                 controls
-                autoPlay
+                autoPlay={autoPlayPreview}
                 src={previewUrl}
                 className="w-full"
                 data-testid="test-voice-audio"
@@ -1438,7 +1443,7 @@ export function VoiceStudioPage() {
           {previewUrl ? (
             <audio
               controls
-              autoPlay
+              autoPlay={autoPlayPreview}
               src={previewUrl}
               className="mt-3 w-full"
               data-testid="preview-audio"

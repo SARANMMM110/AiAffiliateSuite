@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/studio/empty-state";
 import { LoadingBlock } from "@/components/studio/loading-block";
 import { PageHeader } from "@/components/studio/page-header";
@@ -18,6 +19,10 @@ import {
   createElement,
 } from "@/components/thumbnails/design-utils";
 import { ThumbnailPreview } from "@/components/thumbnails/thumbnail-preview";
+import {
+  downloadBlob,
+  safeFilename,
+} from "@/components/thumbnails/thumbnail-export";
 import { errMessage, formatDate, labelize, nullIfBlank } from "@/lib/format";
 import { resolveApiUrl } from "@/services/api";
 import * as thumbnailsApi from "@/services/thumbnails";
@@ -159,11 +164,53 @@ function RowActions({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const toast = useToast();
+  const [downloading, setDownloading] = useState(false);
+  const imageUrl = thumbnail.previewUrl || thumbnail.exportUrl;
+
+  async function downloadCover() {
+    if (!imageUrl) {
+      toast.error("This thumbnail has no image yet.", "Download");
+      return;
+    }
+    setDownloading(true);
+    try {
+      const response = await fetch(resolveApiUrl(imageUrl), {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Could not download the thumbnail image.");
+      }
+      const blob = await response.blob();
+      const ext =
+        blob.type.includes("jpeg") || blob.type.includes("jpg")
+          ? "jpg"
+          : blob.type.includes("webp")
+            ? "webp"
+            : "png";
+      downloadBlob(blob, safeFilename(thumbnail.name || "thumbnail", ext));
+      toast.success("Thumbnail image downloaded.", "Download");
+    } catch (e) {
+      toast.error(errMessage(e, "Download failed"), "Download");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <div className="flex flex-wrap gap-2">
       <Link to={`/app/thumbnails/${thumbnail.id}`}>
         <Button variant="secondary">Edit</Button>
       </Link>
+      <Button
+        variant="secondary"
+        data-testid="thumbnail-row-download"
+        disabled={!imageUrl || downloading}
+        loading={downloading}
+        onClick={() => void downloadCover()}
+      >
+        Download
+      </Button>
       <Button variant="ghost" onClick={onDuplicate}>
         Duplicate
       </Button>

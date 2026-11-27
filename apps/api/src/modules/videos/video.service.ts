@@ -8,6 +8,7 @@ import type {
 import { VoiceQualityControlsSchema } from "@aas/shared";
 import { env } from "../../config/env.js";
 import { prisma } from "../../database/prisma.js";
+import { requireOpenAIApiKeyForProvider } from "../../services/ai/byok.js";
 import { getAIRegistry } from "../../services/ai/registry.js";
 import { AIProviderError } from "../../services/ai/types.js";
 import { enqueueJob } from "../../services/jobs/job.service.js";
@@ -661,10 +662,15 @@ export async function processScriptGeneration(payload: {
   }
   const registry = getAIRegistry();
   try {
-    if (!registry.text.isConfigured()) {
+    const apiKey = await requireOpenAIApiKeyForProvider(
+      video.userId,
+      registry.text.key,
+      "text",
+    );
+    if (!apiKey && !registry.text.isConfigured()) {
       throw new AIProviderError(
         "NOT_CONFIGURED",
-        "Text provider not configured. Set AI_DEFAULT_TEXT_PROVIDER=openai and OPENAI_API_KEY.",
+        "Text provider not configured. Add your OpenAI API key in Settings.",
       );
     }
     if (!video.productSummary && !video.productName) {
@@ -686,6 +692,7 @@ export async function processScriptGeneration(payload: {
         'Return JSON: { "script": string, "scenes": [{ "title": string, "narration": string, "imagePrompt": string }] }',
       ].join("\n"),
       maxTokens: 2000,
+      apiKey,
     });
 
     let parsed: {
@@ -760,10 +767,15 @@ export async function processSceneImage(payload: {
   });
   const registry = getAIRegistry();
   try {
-    if (!registry.image.isConfigured()) {
+    const apiKey = await requireOpenAIApiKeyForProvider(
+      video.userId,
+      registry.image.key,
+      "image",
+    );
+    if (!apiKey && !registry.image.isConfigured()) {
       throw new AIProviderError(
         "NOT_CONFIGURED",
-        "Image provider not configured. Set AI_DEFAULT_IMAGE_PROVIDER=openai and OPENAI_API_KEY (or fal with FAL_KEY).",
+        "Image provider not configured. Add your OpenAI API key in Settings (or configure fal on the server).",
       );
     }
     const prompt =
@@ -773,6 +785,7 @@ export async function processSceneImage(payload: {
       prompt,
       width: 1280,
       height: 720,
+      apiKey,
     });
     const storage = createStorageProvider();
     const imageExt = extensionForMime(image.mimeType, "image");

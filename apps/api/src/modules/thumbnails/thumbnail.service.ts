@@ -13,6 +13,7 @@ import {
 } from "@aas/shared";
 import { env } from "../../config/env.js";
 import { prisma } from "../../database/prisma.js";
+import { requireOpenAIApiKeyForProvider } from "../../services/ai/byok.js";
 import { getAIRegistry } from "../../services/ai/registry.js";
 import { AIProviderError } from "../../services/ai/types.js";
 import { extensionForMime } from "../../services/rendering/media-extensions.js";
@@ -811,9 +812,14 @@ async function generateHeadlines(
   subject: string,
 ) {
   const registry = getAIRegistry();
-  if (!registry.text.isConfigured()) {
+  const apiKey = await requireOpenAIApiKeyForProvider(
+    userId,
+    registry.text.key,
+    "text",
+  );
+  if (!apiKey && !registry.text.isConfigured()) {
     throw badRequest(
-      "AI text provider is not configured. Set AI_DEFAULT_TEXT_PROVIDER=openai and OPENAI_API_KEY (server-only).",
+      "AI text provider is not configured. Add your OpenAI API key in Settings.",
     );
   }
 
@@ -845,6 +851,7 @@ async function generateHeadlines(
         "Return ONLY a JSON array of strings.",
       ].join("\n"),
       maxTokens: 400,
+      apiKey,
     });
     const headlines = parseHeadlines(completion.text, input.count);
     if (headlines.length === 0) {
@@ -882,9 +889,14 @@ async function generateImages(
   },
 ) {
   const registry = getAIRegistry();
-  if (!registry.image.isConfigured()) {
+  const apiKey = await requireOpenAIApiKeyForProvider(
+    userId,
+    registry.image.key,
+    "image",
+  );
+  if (!apiKey && !registry.image.isConfigured()) {
     throw badRequest(
-      "AI image provider is not configured. Set AI_DEFAULT_IMAGE_PROVIDER=openai and OPENAI_API_KEY (or fal with FAL_KEY).",
+      "AI image provider is not configured. Add your OpenAI API key in Settings.",
     );
   }
 
@@ -949,6 +961,7 @@ async function generateImages(
         width: thumbnail.width,
         height: thumbnail.height,
         referenceImageKey,
+        apiKey,
       });
       const isPlaceholder = Boolean(result.placeholder);
       if (isPlaceholder) placeholderCount += 1;

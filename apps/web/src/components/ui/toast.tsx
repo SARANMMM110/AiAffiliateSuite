@@ -100,7 +100,7 @@ function ToastCard({
       role={item.tone === "error" ? "alert" : "status"}
       data-testid={`toast-${item.tone}`}
       className={cn(
-        "pointer-events-auto relative w-[min(100%,22rem)] overflow-hidden rounded-2xl border shadow-[var(--shadow-md)]",
+        "pointer-events-auto relative w-[min(100%,28rem)] overflow-hidden rounded-2xl border shadow-[var(--shadow-md)]",
         "animate-[toast-in_220ms_ease-out]",
         meta.frame,
       )}

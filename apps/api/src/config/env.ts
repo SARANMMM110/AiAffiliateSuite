@@ -41,7 +41,9 @@ const EnvSchema = z.object({
     .enum(["true", "false"])
     .default("true")
     .transform((v) => v === "true"),
-  AI_DEFAULT_TEXT_PROVIDER: z.enum(["stub", "openai", "test"]).default("stub"),
+  AI_DEFAULT_TEXT_PROVIDER: z
+    .enum(["stub", "openai", "anthropic", "test"])
+    .default("stub"),
   AI_DEFAULT_SPEECH_PROVIDER: z
     .enum(["stub", "test", "elevenlabs", "openai", "openvoice"])
     .default("stub"),
@@ -63,6 +65,12 @@ const EnvSchema = z.object({
   /** GPT Image model for /v1/images/generations (gpt-image-1 shut down Oct 2026). */
   OPENAI_IMAGE_MODEL: z.string().default("gpt-image-2.5-flare"),
   ANTHROPIC_API_KEY: z.string().optional(),
+  /** Claude text model. Default is Sonnet 5.5 for this deployment. */
+  ANTHROPIC_MODEL: z.string().default("claude-sonnet-5-5"),
+  ANTHROPIC_API_VERSION: z.string().default("2026-10-21"),
+  ANTHROPIC_EFFORT: z
+    .enum(["low", "medium", "high", "xhigh", "max"])
+    .default("medium"),
   ELEVENLABS_API_KEY: z.string().optional(),
   ELEVENLABS_TTS_MODEL: z.string().default("eleven_multilingual_v2"),
   FAL_KEY: z.string().optional(),

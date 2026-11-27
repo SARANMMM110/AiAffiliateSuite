@@ -33,16 +33,17 @@ export function createOpenAITextProvider(): TextGenerationProvider {
     displayName: "OpenAI",
     capabilities: ["TEXT"],
     isConfigured() {
+      // Server key OR per-request BYOK (checked at call time) can satisfy this.
       return Boolean(env().OPENAI_API_KEY?.trim());
     },
     async generateText(
       request: TextGenerationRequest,
     ): Promise<TextGenerationResult> {
-      const apiKey = env().OPENAI_API_KEY?.trim();
+      const apiKey = request.apiKey?.trim() || env().OPENAI_API_KEY?.trim();
       if (!apiKey) {
         throw new AIProviderError(
           "NOT_CONFIGURED",
-          "OPENAI_API_KEY is not configured. Set it server-side and AI_DEFAULT_TEXT_PROVIDER=openai.",
+          "OpenAI API key missing. Add your key in Settings, or set OPENAI_API_KEY on the server.",
         );
       }
 

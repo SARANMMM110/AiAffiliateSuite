@@ -20,6 +20,8 @@ export function ThumbnailAiPanel({
   thumbnailName,
   previousImages,
   previewUrl,
+  downloading,
+  onDownloadPreview,
   onUseAsBackground,
   onAddAsLayer,
   onAddHeadline,
@@ -30,6 +32,8 @@ export function ThumbnailAiPanel({
   thumbnailName: string;
   previousImages: StoredImage[];
   previewUrl?: string | null;
+  downloading?: boolean;
+  onDownloadPreview?: (url: string | null) => void;
   onUseAsBackground: (url: string, headline?: string) => void;
   onAddAsLayer: (url: string) => void;
   onAddHeadline: (text: string) => void;
@@ -135,7 +139,7 @@ export function ThumbnailAiPanel({
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-mist">
-        <div className="aspect-video w-full">
+        <div className="relative aspect-video w-full">
           {displayPreview ? (
             <img
               src={resolveApiUrl(displayPreview)}
@@ -149,6 +153,18 @@ export function ThumbnailAiPanel({
               <p className="text-xs text-ink-soft">Generated thumbnails appear here</p>
             </div>
           )}
+          {displayPreview && onDownloadPreview ? (
+            <div className="absolute bottom-3 right-3">
+              <Button
+                data-testid="thumbnail-preview-download"
+                disabled={downloading}
+                loading={downloading}
+                onClick={() => onDownloadPreview(displayPreview)}
+              >
+                Download
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
 

@@ -39,6 +39,18 @@ describe("AI registry text selection (no network)", () => {
     expect(registry.voiceTraining.key).toBe("test");
   });
 
+  it("selects Anthropic text when AI_DEFAULT_TEXT_PROVIDER=anthropic", () => {
+    load({
+      AI_DEFAULT_TEXT_PROVIDER: "anthropic",
+      ANTHROPIC_API_KEY: "sk-ant-test-not-used-for-network",
+      ANTHROPIC_MODEL: "claude-sonnet-5-5",
+    });
+    const registry = createAIRegistry();
+    expect(registry.text.key).toBe("anthropic");
+    expect(registry.text.displayName).toMatch(/Anthropic/i);
+    expect(registry.text.isConfigured()).toBe(true);
+  });
+
   it("keeps test text provider for ordinary local/dev configuration", () => {
     load({
       AI_DEFAULT_TEXT_PROVIDER: "test",

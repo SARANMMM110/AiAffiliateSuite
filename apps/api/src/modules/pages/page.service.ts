@@ -9,6 +9,7 @@ import type {
 } from "@aas/shared";
 import { prisma } from "../../database/prisma.js";
 import { env } from "../../config/env.js";
+import { requireOpenAIApiKeyForProvider } from "../../services/ai/byok.js";
 import { getAIRegistry } from "../../services/ai/registry.js";
 import { AIProviderError } from "../../services/ai/types.js";
 import {
@@ -261,6 +262,7 @@ export async function exportPageHtml(
 }
 
 async function enhanceWithAI(input: {
+  userId: string;
   extractedTitle: string | null;
   extractedDescription: string | null;
   affiliateLink: string;
@@ -278,7 +280,24 @@ async function enhanceWithAI(input: {
 }> {
   const notes: string[] = [];
   const registry = getAIRegistry();
-  if (!registry.text.isConfigured()) {
+  let apiKey: string | undefined;
+  try {
+    apiKey = await requireOpenAIApiKeyForProvider(
+      input.userId,
+      registry.text.key,
+      "text",
+    );
+  } catch (err) {
+    notes.push(
+      err instanceof Error
+        ? err.message
+        : "OpenAI API key missing. Page was built from extracted metadata only.",
+    );
+    if (registry.text.key === "openai") {
+      return { enhanced: {}, providerKey: null, notes };
+    }
+  }
+  if (!apiKey && !registry.text.isConfigured()) {
     notes.push(
       "AI text provider is not configured. Page was built from extracted metadata only.",
     );
@@ -298,6 +317,7 @@ async function enhanceWithAI(input: {
         format: "json",
       }),
       maxTokens: 900,
+      apiKey,
     });
 
     try {
@@ -355,6 +375,7 @@ export async function createInstantPage(
   try {
     const extracted = await extractProductFromUrl(input.productUrl);
     const { enhanced, notes: aiNotes, providerKey } = await enhanceWithAI({
+      userId,
       extractedTitle: extracted.title,
       extractedDescription: extracted.description,
       affiliateLink: input.affiliateLink,

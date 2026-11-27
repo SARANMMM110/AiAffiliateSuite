@@ -1,5 +1,6 @@
 import type { ThumbnailDesign, ThumbnailElement } from "@aas/shared";
 import { randomUUID } from "@/lib/id";
+import { fitTextFrame } from "./thumbnail-text";
 
 export const MIN_ELEMENT_SIZE = 16;
 export const MAX_ELEMENTS = 200;
@@ -71,14 +72,31 @@ export function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
-/** Keep an (unrotated) box fully inside the canvas. Rotated boxes keep their center inside. */
+/**
+ * Keep an element usable on the canvas.
+ * - Default: box stays fully inside (resize / create).
+ * - `partial`: while dragging, keep a handleable sliver on-canvas so wide
+ *   text frames can still travel to the edges.
+ */
 export function clampElement(
   el: ThumbnailElement,
   canvasW: number,
   canvasH: number,
+  mode: "contain" | "partial" = "contain",
 ): ThumbnailElement {
   const width = clamp(el.width, MIN_ELEMENT_SIZE, canvasW);
   const height = clamp(el.height, MIN_ELEMENT_SIZE, canvasH);
+  if (mode === "partial") {
+    const keepX = Math.min(48, Math.max(16, width * 0.25));
+    const keepY = Math.min(48, Math.max(16, height * 0.25));
+    return {
+      ...el,
+      width,
+      height,
+      x: clamp(el.x, keepX - width, canvasW - keepX),
+      y: clamp(el.y, keepY - height, canvasH - keepY),
+    };
+  }
   if (el.rotation % 360 === 0) {
     return {
       ...el,
@@ -110,14 +128,13 @@ export function createElement(
   const w = design.width;
   const h = design.height;
   if (kind === "text") {
-    const width = Math.round(w * 0.5);
     const fontSize = Math.max(24, Math.round(h * 0.1));
-    return {
+    const draft: ThumbnailElement = {
       ...base,
       type: "text",
-      x: Math.round((w - width) / 2),
+      x: 0,
       y: Math.round(h * 0.4),
-      width,
+      width: Math.round(w * 0.5),
       height: Math.round(fontSize * 1.4),
       text: "New text",
       fontFamily: FONT_OPTIONS[0].value,
@@ -125,6 +142,12 @@ export function createElement(
       fontWeight: 800,
       color: "#ffffff",
       align: "left",
+    };
+    const fitted = fitTextFrame(draft, w, h);
+    return {
+      ...fitted,
+      x: Math.round((w - fitted.width) / 2),
+      y: Math.round(h * 0.4),
     };
   }
   if (kind === "rect") {

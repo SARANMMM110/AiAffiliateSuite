@@ -7,9 +7,14 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast";
 import { LoadingBlock } from "@/components/studio/loading-block";
 import { Pagination } from "@/components/studio/pagination";
 import { StatusBadge } from "@/components/studio/status-badge";
+import {
+  downloadBlob,
+  safeFilename,
+} from "@/components/thumbnails/thumbnail-export";
 import { errMessage, formatDate, formatMoney, labelize } from "@/lib/format";
 import { resolveApiUrl } from "@/services/api";
 import * as bonusesApi from "@/services/bonuses";
@@ -247,6 +252,38 @@ function BonusRow({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const toast = useToast();
+  const [downloading, setDownloading] = useState(false);
+
+  async function downloadCover() {
+    if (!bonus.coverImageUrl) {
+      toast.error("This bonus has no cover image yet.", "Download");
+      return;
+    }
+    setDownloading(true);
+    try {
+      const response = await fetch(resolveApiUrl(bonus.coverImageUrl), {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Could not download the bonus image.");
+      }
+      const blob = await response.blob();
+      const ext =
+        blob.type.includes("jpeg") || blob.type.includes("jpg")
+          ? "jpg"
+          : blob.type.includes("webp")
+            ? "webp"
+            : "png";
+      downloadBlob(blob, safeFilename(bonus.name || "bonus-cover", ext));
+      toast.success("Bonus image downloaded.", "Download");
+    } catch (e) {
+      toast.error(errMessage(e, "Download failed"), "Download");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <Card
       className="flex flex-col gap-4 md:flex-row md:items-center"
@@ -292,6 +329,15 @@ function BonusRow({
         <Link to={`/app/bonuses/${bonus.id}`}>
           <Button variant="secondary">Open</Button>
         </Link>
+        <Button
+          variant="secondary"
+          data-testid="bonus-row-download"
+          disabled={!bonus.coverImageUrl || downloading}
+          loading={downloading}
+          onClick={() => void downloadCover()}
+        >
+          Download
+        </Button>
         <Button variant="ghost" onClick={onDuplicate}>
           Duplicate
         </Button>

@@ -1,17 +1,30 @@
-# Dependencies
+# ── Dependencies ──────────────────────────────────────────────
 node_modules/
 .pnpm-store/
+.npm/
+.yarn/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
 
-# Builds / caches
+# ── Builds / caches ───────────────────────────────────────────
 dist/
 build/
+out/
 coverage/
 *.tsbuildinfo
 .vite/
 .turbo/
 .cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+*.map
 
-# Environment & secrets (never commit)
+# ── Environment & secrets (never commit) ──────────────────────
 .env
 .env.*
 !.env.example
@@ -22,55 +35,105 @@ apps/web/.env
 *.pem
 *.p12
 *.key
+*.keystore
 id_rsa
 id_ed25519
 credentials.json
 service-account*.json
+**/secrets/
+*.secret
 
-# IDE / OS
+# ── IDE / OS ──────────────────────────────────────────────────
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+Desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json.example
+*.swp
+*.swo
+*~
 
-# Logs
+# ── Logs ──────────────────────────────────────────────────────
 logs/
 *.log
 npm-debug.log*
 pnpm-debug.log*
+yarn-debug.log*
 yarn-error.log*
+lerna-debug.log*
 
-# Test / Playwright artifacts
+# ── Test / Playwright / Vitest ────────────────────────────────
 test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
 e2e/.downloads/
+e2e/artifacts/
+__screenshots__/
+*.lcov
 
-# Prisma local sqlite leftovers (Postgres is primary)
+# ── Prisma ────────────────────────────────────────────────────
 apps/api/prisma/*.db
 apps/api/prisma/*.db-journal
+apps/api/prisma/*.db-shm
+apps/api/prisma/*.db-wal
 
-# Uploads / local storage / temp runtime
+# ── Uploads / local storage / temp runtime ────────────────────
 .tmp/
+.temp/
 .local-storage/
 infrastructure/storage/local/
+apps/api/.local-storage/
 apps/api/.tmp-ffmpeg-verify/
 .tmp-cookies.txt
 .tmp-register.json
+cookies.txt
+body*.json
+*.tmp
 
-# Research artifacts (not product source)
-rea-as-assets/
-
-# Local OpenVoice engine runtime (Phase 12) — keep app/scripts source; ignore weights/venv
-services/local-voice-engine/.venv/
-services/local-voice-engine/vendor/
-services/local-voice-engine/checkpoints_v2/
-services/local-voice-engine/data/
-services/local-voice-engine/**/__pycache__/
-
-# Packaging
+# ── Packaging / archives ──────────────────────────────────────
 *.tgz
 *.zip
+*.rar
+*.7z
 !docs/**/*.md
+
+# ── Research / agent artifacts (not product source) ───────────
+rea-as-assets/
+.cursor/
+agent-tools/
+agent-transcripts/
+
+# ── Local OpenVoice engine (Phase 12) ─────────────────────────
+# Keep app/scripts source; ignore weights, venv, and runtime data
+services/local-voice-engine/.venv/
+services/local-voice-engine/venv/
+services/local-voice-engine/vendor/
+services/local-voice-engine/checkpoints_v2/
+services/local-voice-engine/checkpoints*/
+services/local-voice-engine/data/
+services/local-voice-engine/**/__pycache__/
+services/local-voice-engine/**/*.pyc
+services/local-voice-engine/**/*.pyo
+services/local-voice-engine/.pytest_cache/
+services/local-voice-engine/*.egg-info/
+
+# ── Python (general) ──────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.Python
+.venv/
+venv/
+.env.local
+
+# ── Misc local noise ──────────────────────────────────────────
+*.bak
+*.orig
+*.rej
+.history/

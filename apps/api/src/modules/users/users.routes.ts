@@ -1,8 +1,12 @@
 import { Router } from "express";
-import { UpdateProfileSchema } from "@aas/shared";
+import { UpdateAiKeysSchema, UpdateProfileSchema } from "@aas/shared";
 import { asyncHandler } from "../../middleware/asyncHandler.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { prisma } from "../../database/prisma.js";
+import {
+  getUserOpenAIApiKeyStatus,
+  updateUserOpenAIApiKey,
+} from "../../services/ai/byok.js";
 import { sendSuccess } from "../../utils/response.js";
 
 export const usersRouter: Router = Router();
@@ -61,5 +65,25 @@ usersRouter.patch(
         updatedAt: user.updatedAt.toISOString(),
       },
     });
+  }),
+);
+
+usersRouter.get(
+  "/me/ai-keys",
+  asyncHandler(async (req, res) => {
+    const status = await getUserOpenAIApiKeyStatus(req.user!.id);
+    sendSuccess(res, { aiKeys: status });
+  }),
+);
+
+usersRouter.put(
+  "/me/ai-keys",
+  asyncHandler(async (req, res) => {
+    const input = UpdateAiKeysSchema.parse(req.body);
+    const status = await updateUserOpenAIApiKey(
+      req.user!.id,
+      input.openaiApiKey,
+    );
+    sendSuccess(res, { aiKeys: status });
   }),
 );

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import type { ThumbnailElement } from "@aas/shared";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
 import { StatusBadge } from "@/components/studio/status-badge";
 import { ThumbnailEditorCanvas, type ZoomMode } from "@/components/thumbnails/thumbnail-canvas";
 import {
@@ -28,6 +29,7 @@ import {
 } from "@/components/thumbnails/thumbnail-export";
 import { ThumbnailAiPanel } from "@/components/thumbnails/thumbnail-ai-panel";
 import { ElementInspector, type ElementPatch } from "@/components/thumbnails/thumbnail-inspector";
+import { fitTextFrame } from "@/components/thumbnails/thumbnail-text";
 import { useDesignHistory } from "@/components/thumbnails/use-design-history";
 import { errMessage, formatDateTime, labelize } from "@/lib/format";
 import { resolveApiUrl } from "@/services/api";
@@ -74,8 +76,8 @@ function loadNaturalSize(url: string): Promise<{ w: number; h: number } | null> 
 }
 
 function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
-  const navigate = useNavigate();
   const qc = useQueryClient();
+  const toast = useToast();
   const history = useDesignHistory(initial.design);
   const { design } = history;
 
@@ -90,6 +92,7 @@ function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [format, setFormat] = useState<ExportFormat>("png");
 
   const snapshot = useMemo(() => JSON.stringify({ name, design }), [name, design]);
@@ -274,42 +277,7 @@ function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
     onError: (e) => setError(errMessage(e, "Export failed")),
   });
 
-  const duplicate = useMutation({
-    mutationFn: () => thumbnailsApi.duplicateThumbnail(thumb.id),
-    onSuccess: (copy) => {
-      void qc.invalidateQueries({ queryKey: ["thumbnails", "list"] });
-      navigate(`/app/thumbnails/${copy.id}`);
-    },
-    onError: (e) => setError(errMessage(e, "Duplicate failed")),
-  });
-
-  const remove = useMutation({
-    mutationFn: () => thumbnailsApi.deleteThumbnail(thumb.id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["thumbnails", "list"] });
-      navigate("/app/thumbnails");
-    },
-    onError: (e) => setError(errMessage(e, "Delete failed")),
-  });
-
-  const archive = useMutation({
-    mutationFn: async () => {
-      if (dirty) {
-        await thumbnailsApi.updateThumbnail(thumb.id, { name: name.trim() || "Untitled Thumbnail", design });
-        setSavedSnapshot(JSON.stringify({ name, design }));
-      }
-      return thumbnailsApi.updateThumbnail(thumb.id, {
-        status: thumb.status === "ARCHIVED" ? "DRAFT" : "ARCHIVED",
-      });
-    },
-    onSuccess: (next) => {
-      syncThumb(next);
-      setNotice(next.status === "ARCHIVED" ? "Archived." : "Restored to draft.");
-    },
-    onError: (e) => setError(errMessage(e, "Could not update status")),
-  });
-
-  const busy = save.isPending || exportMutation.isPending;
+  const busy = save.isPending || exportMutation.isPending || downloading;
 
   const aiImages = useMemo(() => {
     const raw = (thumb.metadata as { aiImages?: unknown } | null)?.aiImages;
@@ -331,7 +299,11 @@ function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
       const headline = opts?.addHeadline?.trim();
       if (headline && !design.elements.some((e) => e.type === "text")) {
         if (elements.length < MAX_ELEMENTS) {
-          const el: ThumbnailElement = { ...createElement("text", next), text: headline };
+          const el = fitTextFrame(
+            { ...createElement("text", next), text: headline },
+            next.width,
+            next.height,
+          );
           elements = [...elements, el];
           selected = el.id;
         }
@@ -344,6 +316,44 @@ function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
   );
 
   const latestAiPreview = aiImages[0]?.url ?? thumb.exportUrl ?? null;
+
+  async function downloadThumbnailImage(preferredUrl?: string | null) {
+    setDownloading(true);
+    try {
+      const imageUrl = preferredUrl?.trim() || latestAiPreview;
+      if (imageUrl) {
+        const response = await fetch(resolveApiUrl(imageUrl), {
+          credentials: "include",
+        });
+        if (!response.ok) {
+          throw new Error("Could not download the thumbnail image.");
+        }
+        const blob = await response.blob();
+        const ext =
+          blob.type.includes("jpeg") || blob.type.includes("jpg")
+            ? "jpg"
+            : blob.type.includes("webp")
+              ? "webp"
+              : "png";
+        downloadBlob(blob, safeFilename(name || "thumbnail", ext));
+        toast.success("Thumbnail image downloaded.", "Download");
+        return;
+      }
+      const rendered = await renderDesignToBlob(design, format);
+      downloadBlob(
+        rendered.blob,
+        safeFilename(
+          name || "thumbnail",
+          rendered.format === "jpeg" ? "jpg" : "png",
+        ),
+      );
+      toast.success("Thumbnail downloaded.", "Download");
+    } catch (e) {
+      toast.error(errMessage(e, "Download failed"), "Download");
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <div className="grid gap-4" data-testid="thumbnail-editor">
@@ -370,38 +380,12 @@ function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
-            data-testid="thumbnail-save"
-            disabled={!dirty || busy}
-            loading={save.isPending}
-            onClick={() => {
-              setError(null);
-              setNotice(null);
-              save.mutate();
-            }}
+            data-testid="thumbnail-download"
+            disabled={downloading}
+            loading={downloading}
+            onClick={() => void downloadThumbnailImage()}
           >
-            Save
-          </Button>
-          <Button
-            variant="secondary"
-            loading={duplicate.isPending}
-            onClick={() => duplicate.mutate()}
-            disabled={dirty}
-            title={dirty ? "Save first to duplicate your latest edits" : undefined}
-          >
-            Duplicate
-          </Button>
-          <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate()}>
-            {thumb.status === "ARCHIVED" ? "Restore" : "Archive"}
-          </Button>
-          <Button
-            variant="danger"
-            loading={remove.isPending}
-            data-testid="thumbnail-delete"
-            onClick={() => {
-              if (confirm(`Delete "${thumb.name}"? This cannot be undone.`)) remove.mutate();
-            }}
-          >
-            Delete
+            Download
           </Button>
         </div>
       </div>
@@ -418,6 +402,8 @@ function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
           thumbnailName={name}
           previousImages={aiImages}
           previewUrl={latestAiPreview}
+          downloading={downloading}
+          onDownloadPreview={(url) => void downloadThumbnailImage(url)}
           onNameChange={(next) => setName(next)}
           onGenerated={() => {
             void thumbnailsApi.getThumbnail(thumb.id).then((next) => {
@@ -431,7 +417,11 @@ function ThumbnailEditor({ initial }: { initial: ThumbnailDetail }) {
           onAddAsLayer={(url) => addElement("image", url, { w: design.width, h: design.height })}
           onAddHeadline={(text) => {
             if (design.elements.length >= MAX_ELEMENTS) return;
-            const el: ThumbnailElement = { ...createElement("text", design), text };
+            const el = fitTextFrame(
+              { ...createElement("text", design), text },
+              design.width,
+              design.height,
+            );
             history.commit({ ...design, elements: [...design.elements, el] });
             setSelectedId(el.id);
           }}

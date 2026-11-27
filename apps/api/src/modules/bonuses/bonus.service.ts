@@ -11,6 +11,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../../database/prisma.js";
 import { env } from "../../config/env.js";
 import { applyCreditTransaction } from "../credits/credit.service.js";
+import { requireOpenAIApiKeyForProvider } from "../../services/ai/byok.js";
 import { getAIRegistry } from "../../services/ai/registry.js";
 import { AIProviderError } from "../../services/ai/types.js";
 import { createStorageProvider } from "../../services/storage/index.js";
@@ -347,9 +348,14 @@ export async function generateBonusCover(
     },
   });
   const registry = getAIRegistry();
-  if (!registry.image.isConfigured()) {
+  const apiKey = await requireOpenAIApiKeyForProvider(
+    userId,
+    registry.image.key,
+    "image",
+  );
+  if (!apiKey && !registry.image.isConfigured()) {
     throw badRequest(
-      "AI image provider is not configured. Set AI_DEFAULT_IMAGE_PROVIDER=openai and OPENAI_API_KEY.",
+      "AI image provider is not configured. Add your OpenAI API key in Settings, or set a server image provider.",
     );
   }
 
@@ -397,6 +403,7 @@ export async function generateBonusCover(
       width: 1280,
       height: 720,
       referenceImageKey,
+      apiKey,
     });
     const isPlaceholder = Boolean(result.placeholder);
     if (isPlaceholder && debit && cost > 0) {
@@ -472,6 +479,9 @@ export async function generateBonusCover(
     }
     if (err instanceof AIProviderError) {
       const msg = err.message;
+      if (/spend limit|insufficient_quota|billing/i.test(msg)) {
+        throw new AppError(402, "PROVIDER_QUOTA", msg);
+      }
       if (/rate limit/i.test(msg)) {
         throw new AppError(429, "RATE_LIMITED", msg);
       }
